@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quiz-Duell">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1f4bd8">
+<meta name="theme-color" content="#0d1130">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>Quiz-Duell</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#1f4bd8,#0d1f6b);--deep:light-dark(#173aa8,#08154d);--card:light-dark(#ffffff,#16245e);--ink:light-dark(#14183a,#eef1ff);--soft:light-dark(#5b6290,#a9b2e6);--on:#ffffff;--acc:#ffd23f;--ok:#22b46a;--bad:#ec4545;--line:light-dark(#e3e6f5,#26357a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -54,7 +54,7 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 </style>
 <main id="app">
   <div class="top">
-    <svg class="logo" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="26" fill="#ffd23f"/><path d="M14 16h17a8 8 0 0 1 0 16h-3v6h-7v-12h10a2 2 0 0 0 0-4H14z" fill="#1f4bd8"/><circle cx="24.5" cy="43" r="3.6" fill="#1f4bd8"/><path d="M37 30l6-6M43 30l-6-6" stroke="#ec4545" stroke-width="3.4" stroke-linecap="round"/></svg>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3285"/><stop offset="1" stop-color="#11163d"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ffb13d"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg1)"/><path d="M10 14h26a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H22l-8 7v-7h-4a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="url(#lg2)"/><text x="23" y="34" text-anchor="middle" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="20" font-weight="800" fill="#fff">?</text><path d="M54 26H32a5 5 0 0 0-5 5v11a5 5 0 0 0 5 5h12l7 6v-6h3a5 5 0 0 0 5-5V31a5 5 0 0 0-5-5z" fill="#2ee59d" stroke="#11163d" stroke-width="2.5"/><text x="43" y="43.5" text-anchor="middle" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="16" font-weight="800" fill="#06281a">!</text></svg>
     <div><h1>Quiz-Duell</h1><p class="muted">Fordere deine Leute heraus</p></div>
   </div>
   <div class="msg" id="loading">Spiele werden geladen…</div>
@@ -163,11 +163,74 @@ body{background:radial-gradient(circle at 85% -10%,#ffffff22 0 180px,transparent
 #repTxt{width:100%;height:140px;margin-top:10px;font:13px/1.4 monospace;border-radius:12px;border:1px solid var(--line);padding:8px}
 .dlg .chips{margin-bottom:4px}
 .panel .big.alt{background:var(--bg);color:#fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:5px;border-radius:16px;margin-bottom:6px}
+.tabs button{border-radius:12px;font-weight:800;color:var(--soft);background:none}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 #0001}
+.aerr{color:var(--bad);font-weight:700;min-height:1.2em;margin:8px 0}
+.hint{font-size:14px;color:var(--soft);margin:12px 0 0}
+.warnbox{background:#fff4cc;color:#3a2f00;border-radius:18px;padding:14px;margin-bottom:14px;display:grid;gap:6px}.warnbox b{font-size:17px}.warnbox span{font-size:14px}
+.warnbox .big.alt{background:#1f4bd8;color:#fff;margin-top:4px}
+.warnbox .lk{background:none;color:#1f4bd8;text-decoration:underline;font-size:14px;min-height:36px}
+</style>
+<style>
+:root{color-scheme:dark;--bg:#0d1130;--deep:rgba(255,255,255,.05);--card:rgba(28,34,82,.72);--card2:#161b45;--ink:#f3f4ff;--soft:#a3abdb;--on:#fff;--acc:#ffb13d;--acc2:#ff6a3d;--ok:#2ee59d;--bad:#ff4d6d;--line:rgba(255,255,255,.10);--bd:rgba(255,255,255,.09);--grad:linear-gradient(135deg,#ff6a3d,#ffb13d)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+body,button,input{font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+h1,h2,h3,.f,.tally b,.kpis b,.vs .sc,.gc .s,.result,.pk,.qcard,.big,.me b,.ttl{font-family:'Plus Jakarta Sans',system-ui,sans-serif!important;letter-spacing:-.02em}
+body{background:radial-gradient(520px 420px at 105% -5%,#ff6a3d38,transparent 70%),radial-gradient(520px 520px at -15% 35%,#5b6cff30,transparent 70%),radial-gradient(480px 380px at 110% 95%,#2ee59d1c,transparent 70%),var(--bg);background-attachment:fixed;color:var(--on)}
+main{padding-top:max(18px,env(safe-area-inset-top))}
+.muted{color:#b8bfe6}
+.top h1{font-size:30px;font-weight:800}.top p{color:#b8bfe6}
+.logo{border-radius:16px;box-shadow:0 10px 24px -10px #ff6a3d}
+.big{background:var(--grad);color:#fff;font-weight:800;font-size:18px;border-radius:16px;box-shadow:0 10px 26px -12px #ff6a3dcc,inset 0 1px 0 #ffffff40}
+.big:active{transform:scale(.98);box-shadow:0 6px 16px -10px #ff6a3dcc}
+.big[disabled]{background:rgba(255,255,255,.07);color:#ffffff8c;box-shadow:none;border:1px solid var(--bd)}
+.big.alt,.panel .big.alt{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--bd);box-shadow:none}
+@keyframes glow{0%,100%{box-shadow:0 10px 26px -12px #ff6a3dcc,0 0 0 0 #ffb13d66}50%{box-shadow:0 10px 26px -12px #ff6a3dcc,0 0 0 9px #ffb13d00}}
+.ghost{background:rgba(255,255,255,.08);border:1px solid var(--bd);color:#fff;font-weight:700}
+.gc,.board,.panel,.sum,.hl,.msg,.ed,.dlg{background:var(--card);color:var(--ink);border:1px solid var(--bd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.gc{border-radius:20px}.gc .t small,.hl small,.cat small{color:var(--soft)}
+.tally,.kpis div{background:var(--card2);border:1px solid var(--bd)}
+.tally b{font-weight:800}.tally span{color:var(--soft)}
+.tally div:first-child b{color:var(--ok)}.tally div:last-child b{color:var(--bad)}
+.kpis b{color:var(--acc)}
+.sec{font-size:17px;font-weight:800;color:#dfe2ff;margin:24px 0 10px}
+.empty{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.16);color:#c7cdf0}
+.pill{background:var(--grad);color:#fff;font-weight:800}
+.me .av{box-shadow:0 0 0 3px #0d1130,0 0 0 5px #ffb13d}
+.me b{font-weight:800}
+.d{background:rgba(255,255,255,.10);border-radius:6px}.d.ok{background:var(--ok)}.d.bad{background:var(--bad)}.d.hid{background:#ffffff40}
+.row{border-color:var(--bd)}.cat span{color:#fff}
+.vs .sc{font-weight:800}.vs .sc em{color:var(--acc)}
+.vs .pic{box-shadow:0 0 0 3px #ffffff22}
+.result.win{color:var(--acc)}.result.lose{color:#ff8fa3}
+.pk{border-radius:22px;font-weight:800;font-size:21px;box-shadow:0 14px 28px -16px rgba(0,0,0,.7),inset 0 1px 0 #ffffff40}
+.qhead{color:#dfe2ff}
+.qcat{font-weight:800;font-size:14px}
+.timer{background:rgba(255,255,255,.08);height:10px}.timer div{background:var(--grad)}
+.qcard{background:linear-gradient(160deg,#262e6b,#181d4a);color:#fff;border:1px solid var(--bd);font-weight:800;font-size:22px;box-shadow:0 20px 40px -24px #000}
+.an{background:rgba(255,255,255,.07);color:#fff;border:1px solid var(--bd);box-shadow:none;font-weight:700;border-radius:18px}
+.an.ok{background:var(--ok);color:#052a1b;border-color:transparent}.an.bad{background:var(--bad);color:#fff;border-color:transparent}.an.dim{opacity:.4}
+.an .tag{background:#fff;color:#0d1130}
+.chip{background:rgba(255,255,255,.08);color:#fff;border:2px solid transparent}.chip.on{border-color:var(--acc);background:rgba(255,177,61,.14)}
+.chip.sw{box-shadow:inset 0 0 0 1px #ffffff30}
+.nm input,#repTxt{background:rgba(255,255,255,.06);border:1px solid var(--bd);color:#fff;border-radius:14px}
+.nm input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.ed h3{color:var(--soft)}
+.ed .prev{box-shadow:0 0 0 4px #ffffff14,0 20px 40px -20px #000}
+.tabs{background:rgba(255,255,255,.06)}.tabs button{color:var(--soft)}.tabs button.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.warnbox{background:linear-gradient(135deg,#ffb13d1f,#ff6a3d1f);border:1px solid #ffb13d55;color:#fff}.warnbox span{color:#e6e8ff}
+.warnbox .big.alt{background:var(--grad);border:0}.warnbox .lk{color:var(--acc)}
+.no{background:rgba(255,255,255,.1);color:#fff}
+.toast{background:#fff;color:#0d1130;font-weight:700;border-radius:14px;box-shadow:0 10px 30px -10px #000}
+.ov{background:rgba(5,7,25,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bb{background:rgba(255,255,255,.08)}
+.pic.q{background:rgba(255,255,255,.08)}
+.aerr{color:#ff8fa3}
 </style>
 <script type="module">
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 let CATS=[],Q={};
@@ -247,7 +310,7 @@ const players={};
 function avatar(name,id){const p=players[id];if(p&&p.av)return `<span class="av">${avSVG(p.av)}</span>`;const n=name||'?';const h=[...String(id||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%CATS.length;return `<span class="av" style="background:${CATS[h].c}">${esc(n[0].toUpperCase())}</span>`}
 function bigAv(id,name){const p=players[id];return `<div class="pic">${p&&p.av?avSVG(p.av):`<span class="av" style="width:64px;height:64px;font-size:28px;background:${CATS[0].c}">${esc((name||'?')[0].toUpperCase())}</span>`}</div>`}
 
-let db=null,me=null,myName=LS.get('qd-name')||'',loaded=false;
+let db=null,auth=null,me=null,isAnon=false,myName='',loaded=false,gamesLoaded=false,playersLoaded=false;
 const games=new Map(), reports=new Map();
 let view={name:'lobby'}, play=null, timerRAF=0;
 
@@ -300,7 +363,9 @@ function confetti(n=140){
 /* ---------- Routing ---------- */
 function render(){
   cancelAnimationFrame(timerRAF);
+  if(view.name==='login'||!me) {view={name:'login'};return renderLogin()}
   if(!loaded) return;
+  if(view.name==='secure') return renderSecure();
   if(!myName||view.name==='profile'){view={name:'profile'};return renderName()}
   if(view.name==='stats') return renderStats();
   if(view.name==='invite') return renderInvite();
@@ -317,9 +382,9 @@ function renderName(){
   app.innerHTML=V((myName?'<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>':LOGO)+`<div class="ed nm">
   <div class="prev pop">${avSVG(draft)}</div>
   <p style="text-align:center;margin:0"><button class="ghost" style="background:var(--line);color:var(--ink)" id="rnd">Zufälliger Avatar</button></p>
-  <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName)}" placeholder="Dein Name">
+  <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName||LS.get('qd-disp')||LS.get('qd-user')||'')}" placeholder="Dein Name">
   ${row('hair','Frisur')}${row('hairC','Haarfarbe')}${row('skin','Hautton')}${row('eyes','Augen')}${row('mouth','Mund')}${row('extra','Extra')}${row('shirt','Shirt')}${row('bg','Hintergrund')}
-  <button class="big" id="saveName" style="margin-top:18px">Speichern</button></div>`);
+  <button class="big" id="saveName" style="margin-top:18px">Speichern</button>${myName&&!isAnon?`<p style="text-align:center;margin:14px 0 0"><button class="ghost" style="background:var(--line);color:var(--ink)" id="logout">Abmelden (${esc(LS.get('qd-user')||'')})</button></p>`:''}</div>`);
 }
 
 /* ---------- Lobby ---------- */
@@ -346,6 +411,7 @@ function renderLobby(){
   app.innerHTML=V(`
   <div class="me">${avatar(myName,me)}<div class="t"><b>Hallo, ${esc(myName)}!</b><small>${myTurn.length?`Du bist in ${myTurn.length} ${myTurn.length===1?'Duell':'Duellen'} dran`:'Bereit für ein Duell?'}</small></div><button class="ghost ic" id="stats" aria-label="Statistik">${STAT_IC}</button><button class="ghost ic" id="rename" aria-label="Profil">${EDIT_IC}</button></div>
   <div class="tally"><div><b>${w}</b><span>Siege</span></div><div><b>${d}</b><span>Remis</span></div><div><b>${l}</b><span>Niederlagen</span></div></div>
+  ${isAnon?`<div class="warnbox"><b>Sichere dein Konto</b><span>Lege Benutzername und Passwort fest, damit du dich auf jedem Gerät anmelden kannst und dein Profil nicht verloren geht.</span><button class="big alt" id="secure">Jetzt sichern</button><button class="ghost lk" id="haveAcc">Ich habe schon ein Konto – anmelden</button></div>`:''}
   <button class="big" id="new">Neues Duell starten</button>
   ${invites.length?`<h2 class="sec">Einladungen</h2><div class="list">${invites.map(inv).join('')}</div>`:''}
   ${myTurn.length?`<h2 class="sec">Du bist dran</h2><div class="list">${myTurn.map(card).join('')}</div>`:''}
@@ -474,7 +540,7 @@ async function nextQ(){
   await wq;
   const g=games.get(play.gid),R=g.rounds[play.r],s=play.s,o=other(s),c=catOf(R.cat);
   const mine=R.ans[s],theirs=R.ans[o]||[],right=mine.filter(x=>x===0).length;
-  const dd=v=>dots([v]).replace('class="dots"','class="dots" style="display:inline-flex"');
+  const dd=v=>`<span class="d ${v===0?'ok':'bad'}" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px"></span>`;
   const line=k=>{const d=Q[R.cat][R.qs[k].i];return `<li>${esc(d[0])} <b>${esc(d[1])}</b><br>${dd(mine[k])} Du ${theirs.length>=PER?` · ${dd(theirs[k])} ${esc(nmOf(g,g[o]))}`:''}</li>`};
   app.innerHTML=V(`<div class="rend">${ciBox(c.id,'lg pop')}<h2 class="ttl">${['Oh nein!','Immerhin!','Gut gemacht!','Perfekt!'][right]}</h2>
   <p class="muted" style="margin:4px 0 0">${esc(c.name)} – ${right} von ${PER} richtig</p></div>
@@ -527,15 +593,63 @@ function reportText(){
   return 'Gemeldete Quiz-Duell-Fragen:\n\n'+[...reports.values()].sort((a,b)=>a.cat.localeCompare(b.cat)||a.i-b.i).map(r=>`- [${r.cat}#${r.i}] ${catOf(r.cat).name}: „${r.q}“ (Antwort: ${r.a||Q[r.cat]?.[r.i]?.[1]}) → ${REASONS[r.reason]||r.reason}${r.note?` – ${r.note}`:''}`).join('\n');
 }
 
+/* ---------- Konto ---------- */
+const mine=()=>[...games.values()].filter(g=>seatOf(g));
+const mailOf=u=>u.trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9._-]/g,'')+'@spieler.quizduell.app';
+let loginTab='login';
+function authErr(e){const c=(e&&e.code)||'';console.error(e);
+  if(c.includes('email-already-in-use')||c.includes('credential-already-in-use'))return 'Dieser Benutzername ist schon vergeben.';
+  if(c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-login'))return 'Benutzername oder Passwort stimmt nicht.';
+  if(c.includes('weak-password'))return 'Das Passwort braucht mindestens 6 Zeichen.';
+  if(c.includes('invalid-email'))return 'Der Benutzername enthält ungültige Zeichen.';
+  if(c.includes('operation-not-allowed'))return 'In Firebase ist „E-Mail/Passwort“ noch nicht aktiviert (Authentication → Anmeldemethode).';
+  if(c.includes('too-many-requests'))return 'Zu viele Versuche – bitte kurz warten.';
+  if(c.includes('network'))return 'Keine Internetverbindung.';
+  return 'Das hat nicht geklappt ('+c+').'}
+function credForm(btnId,btnTxt,newPw){return `<form class="nm" id="credForm" autocomplete="on">
+  <h3>Benutzername</h3><input id="uIn" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="z. B. hendrik" value="${esc(LS.get('qd-user')||'')}">
+  <h3>Passwort</h3><input id="pIn" name="password" type="password" autocomplete="${newPw?'new-password':'current-password'}" placeholder="mindestens 6 Zeichen">
+  <p id="aErr" class="aerr" role="alert"></p>
+  <button class="big" id="${btnId}" type="submit">${btnTxt}</button></form>`}
+function renderLogin(){
+  app.innerHTML=V(LOGO+`<div class="ed">
+  <div class="tabs"><button class="${loginTab==='login'?'on':''}" id="tabLogin">Anmelden</button><button class="${loginTab==='reg'?'on':''}" id="tabReg">Neu registrieren</button></div>
+  ${loginTab==='login'?credForm('doLogin','Anmelden',false):credForm('doReg','Konto erstellen',true)+'<p class="hint">Merk dir Benutzername und Passwort – damit meldest du dich auf jedem Gerät an. Das iPhone bietet an, das Passwort zu speichern.</p>'}
+  </div>`);
+}
+function renderSecure(){
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div><h2 class="ttl">Konto sichern</h2>
+  <p class="muted" style="margin:0 0 4px">Dein Profil, deine Duelle und deine Statistik bleiben erhalten. Danach meldest du dich überall mit diesen Daten an.</p>
+  <div class="ed">${credForm('doSecure','Konto sichern',true)}</div>`);
+}
+async function credSubmit(kind){
+  const u=document.getElementById('uIn').value,p=document.getElementById('pIn').value,err=document.getElementById('aErr'),btn=document.getElementById(kind);
+  const clean=mailOf(u).split('@')[0];
+  if(clean.length<3){err.textContent='Der Benutzername braucht mindestens 3 Buchstaben oder Zahlen.';return}
+  if(p.length<6){err.textContent='Das Passwort braucht mindestens 6 Zeichen.';return}
+  err.textContent='';btn.disabled=true;const mail=mailOf(u);
+  try{
+    if(kind==='doLogin') await signInWithEmailAndPassword(auth,mail,p);
+    else if(kind==='doReg') await createUserWithEmailAndPassword(auth,mail,p);
+    else {await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(mail,p));isAnon=false;LS.set('qd-user',clean);LS.set('qd-disp',u.trim());toast('Konto gesichert!');view={name:'lobby'};return render()}
+    LS.set('qd-user',clean);LS.set('qd-disp',u.trim());
+  }catch(e){err.textContent=authErr(e);btn.disabled=false}
+}
+app.addEventListener('submit',e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(b)credSubmit(b.id)});
+
 /* ---------- Klicks ---------- */
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.av){const nv=document.getElementById('nameIn').value;draft[b.dataset.av]=b.dataset.v;renderName();document.getElementById('nameIn').value=nv;return}
   if(b.id==='rnd'){const nv=document.getElementById('nameIn').value;draft=randAv();renderName();document.getElementById('nameIn').value=nv;return}
-  if(b.id==='saveName'){const v=document.getElementById('nameIn').value.trim();if(!v)return toast('Bitte einen Namen eingeben.');myName=v;LS.set('qd-name',v);
+  if(b.id==='saveName'){const v=document.getElementById('nameIn').value.trim();if(!v)return toast('Bitte einen Namen eingeben.');myName=v;
     players[me]={name:v,av:{...draft},t:Date.now()};setDoc(doc(db,'players',me),{name:v,av:{...draft},t:Date.now()}).catch(e=>{console.error(e);toast('Avatar konnte nicht gespeichert werden. Firestore-Regeln aktualisiert?')});draft=null;view={name:'lobby'};
     for(const g of games.values()) if(seatOf(g)&&(g.names||{})[me]!==v) mutate(g.id,x=>{x.names={...(x.names||{}),[me]:v}});
     return render()}
+  if(b.id==='tabLogin'||b.id==='tabReg'){loginTab=b.id==='tabLogin'?'login':'reg';return renderLogin()}
+  if(b.id==='secure'){view={name:'secure'};return render()}
+  if(b.id==='haveAcc'){return confirmBox('Mit einem bestehenden Konto anmelden? Das Profil auf diesem Gerät wird dabei entfernt.','Weiter',async()=>{try{if(isAnon&&!mine().length)await deleteDoc(doc(db,'players',me))}catch{}await signOut(auth);location.reload()})}
+  if(b.id==='logout'){return confirmBox('Abmelden? Du kannst dich jederzeit mit Benutzername und Passwort wieder anmelden.','Abmelden',async()=>{await signOut(auth);location.reload()})}
   if(b.id==='rename'){draft=null;view={name:'profile'};return renderName()}
   if(b.id==='stats'){view={name:'stats'};return render()}
   if(b.id==='new'){view={name:'invite'};return render()}
@@ -566,13 +680,19 @@ async function boot(){
   const timer=setTimeout(()=>fail('Das Laden dauert ungewöhnlich lange … Prüfe deine Internetverbindung.'),12000);
   try{
     const qd=await (await fetch('questions.json')).json();CATS=qd.cats;Q=qd.q;
-    const fb=initializeApp(firebaseConfig);db=getFirestore(fb);const auth=getAuth(fb);
+    const fb=initializeApp(firebaseConfig);db=getFirestore(fb);auth=getAuth(fb);
     const live=()=>['lobby','game','stats','invite'].includes(view.name);
+    const ready=()=>{if(!loaded&&gamesLoaded&&playersLoaded){loaded=true;clearTimeout(timer);if(players[me]&&players[me].name)myName=players[me].name;view={name:myName?'lobby':'profile'};render()}};
     onAuthStateChanged(auth,u=>{
-      if(!u||me) return;
-      me=u.uid;
+      if(!u){clearTimeout(timer);me=null;view={name:'login'};return render()}
+      if(me&&me!==u.uid){location.reload();return}
+      if(me) return;
+      me=u.uid;isAnon=u.isAnonymous;
+      app.innerHTML=LOGO+'<div class="msg">Spiele werden geladen…</div>';
       onSnapshot(collection(db,'players'),snap=>{
         snap.docs.forEach(d=>{players[d.id]=d.data()});
+        if(players[me]&&players[me].name&&view.name!=='profile')myName=players[me].name;
+        playersLoaded=true;ready();
         if(loaded&&live()) render();
       },err=>console.error(err));
       onSnapshot(collection(db,'reports'),snap=>{
@@ -580,14 +700,12 @@ async function boot(){
         if(loaded&&view.name==='stats') render();
       },err=>console.error(err));
       onSnapshot(collection(db,'games'),snap=>{
-        clearTimeout(timer);
         games.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.id&&x.rounds)games.set(x.id,x)});
-        loaded=true;
-        if(live()) render();
+        gamesLoaded=true;ready();
+        if(loaded&&live()) render();
       },err=>{clearTimeout(timer);console.error(err);fail('Die Spiele konnten nicht geladen werden. Sind die Firestore-Regeln gesetzt?')});
     });
-    await signInAnonymously(auth);
-  }catch(e){clearTimeout(timer);console.error(e);fail('Start fehlgeschlagen. Ist die anonyme Anmeldung in Firebase aktiviert?')}
+  }catch(e){clearTimeout(timer);console.error(e);fail('Start fehlgeschlagen. Bitte Seite neu laden.')}
 }
 boot();
 </script>
