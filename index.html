@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1f4bd8">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<title>Quiz-Duell zu zweit</title>
+<title>Quiz-Duell</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -55,7 +55,7 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 <main id="app">
   <div class="top">
     <svg class="logo" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="26" fill="#ffd23f"/><path d="M14 16h17a8 8 0 0 1 0 16h-3v6h-7v-12h10a2 2 0 0 0 0-4H14z" fill="#1f4bd8"/><circle cx="24.5" cy="43" r="3.6" fill="#1f4bd8"/><path d="M37 30l6-6M43 30l-6-6" stroke="#ec4545" stroke-width="3.4" stroke-linecap="round"/></svg>
-    <div><h1>Quiz-Duell</h1><p class="muted">Zu zweit, jeder auf seinem Handy</p></div>
+    <div><h1>Quiz-Duell</h1><p class="muted">Fordere deine Leute heraus</p></div>
   </div>
   <div class="msg" id="loading">Spiele werden geladen…</div>
 </main>
@@ -113,6 +113,57 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14183a;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:10}
 </style>
 
+<style>
+body{background:radial-gradient(circle at 85% -10%,#ffffff22 0 180px,transparent 181px),radial-gradient(circle at -10% 40%,#ffffff12 0 220px,transparent 221px),var(--bg);background-attachment:fixed}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.04);opacity:1}100%{transform:scale(1)}}
+@keyframes okPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes glow{0%,100%{box-shadow:0 5px 0 #c99d10,0 0 0 0 #ffd23f80}50%{box-shadow:0 5px 0 #c99d10,0 0 0 10px #ffd23f00}}
+.view.anim{animation:fadeUp .3s ease both}
+.view.anim .in{animation:fadeUp .35s ease both;animation-delay:calc(var(--i,0)*55ms)}
+.view.anim .pop,.dlg.pop,.pop.lg{animation:popIn .4s ease both}
+.an.ok{animation:okPop .4s ease}.an.bad{animation:shake .45s ease}
+.timer.warn div{background:var(--bad);animation:pulse .6s infinite}
+.big.glow{animation:glow 1.8s infinite}
+.pk.chosen{transform:scale(1.04)}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.ci{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:13px;flex:none}
+.ci svg{width:62%;height:62%}
+.ci.sm{width:26px;height:26px;border-radius:8px}
+.ci.lg{width:84px;height:84px;border-radius:24px;box-shadow:0 6px 0 #0003}
+.pki{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#ffffff2e;flex:none}.pki svg{width:32px;height:32px}
+.cat{display:flex;align-items:center;justify-content:center;gap:8px;text-align:left}
+.cat .tbd{color:var(--soft);font-weight:600}
+.qcat{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 8px;border-radius:99px}.qcat svg{width:20px;height:20px}
+.me{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.me .av{width:56px;height:56px;box-shadow:0 0 0 3px #ffffff55}
+.me .t{flex:1}.me b{display:block;font:600 24px/1.1 Fredoka,sans-serif}.me small{color:#ffffffc0;font-size:14px}
+.ghost.ic{width:46px;padding:0;display:grid;place-items:center}
+.tally{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.ttl{font-size:30px;margin:12px 0 10px}
+.big.alt{background:#ffffff;color:var(--bg);box-shadow:0 5px 0 #0003}
+.inv .ib{display:flex;gap:6px;align-items:center}
+.inv .pill{min-height:36px;border-radius:99px}
+.no{min-height:36px;width:36px;border-radius:50%;background:var(--line);color:var(--ink);font-weight:800}
+.pic.q{display:grid;place-items:center;background:#ffffff2e;font:600 28px Fredoka,sans-serif}
+.result.win{color:var(--acc)}.result.lose{color:#ffb3b3}.result.draw{color:#fff}
+.rend{text-align:center;margin-top:10px}.rend .ttl{margin-top:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.kpis div{background:var(--deep);border-radius:18px;padding:14px 8px;text-align:center}
+.kpis b{display:block;font:600 30px/1 Fredoka,sans-serif;color:var(--acc)}.kpis span{font-size:13px}
+.hl{display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border-radius:18px;padding:12px 14px;margin-top:10px}
+.hl small{display:block;color:var(--soft);font-size:13px}.hl b{font-size:17px}
+.panel{background:var(--card);color:var(--ink);border-radius:22px;padding:14px}
+.br{display:flex;align-items:center;gap:10px;padding:6px 0}
+.bt{flex:1}.bl{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.bb{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}.bb i{display:block;height:100%;border-radius:99px}
+.rl{margin:0;padding-left:18px;font-size:14px}.rl li{margin:8px 0}
+#repTxt{width:100%;height:140px;margin-top:10px;font:13px/1.4 monospace;border-radius:12px;border:1px solid var(--line);padding:8px}
+.dlg .chips{margin-bottom:4px}
+.panel .big.alt{background:var(--bg);color:#fff}
+</style>
 <script type="module">
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -124,64 +175,37 @@ const ROUNDS=6, PER=3, SECS=20;
 const app=document.getElementById('app'), modal=document.getElementById('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const catOf=id=>CATS.find(c=>c.id===id)||{name:'?',c:'#888'};
-const ICON='<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#fff3"/><text x="22" y="29" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="20" font-weight="600" fill="#fff">?</text></svg>';
+const catOf=id=>CATS.find(c=>c.id===id)||{id,name:'?',c:'#888'};
 const LOGO=app.querySelector('.top').outerHTML;
 const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let db=null,me=null,myName=LS.get('qd-name')||'',loaded=false;
-const games=new Map();
-let view={name:'lobby'}, play=null, timerRAF=0;
+/* ---------- Kategorie-Symbole ---------- */
+const CI={
+ bw:'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',
+ co:'<path d="M4 4h16v11H10l-5 4v-4H4z"/><path d="M8 8.5h8M8 11.5h5"/>',
+ cs:'<path d="M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5z"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".6" fill="#fff"/><circle cx="18" cy="13.5" r=".6" fill="#fff"/>',
+ zt:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 6a6 6 0 0 1 6 6"/>',
+ dg:'<path d="M12 3l6 8h-3l4 5H5l4-5H6z"/><path d="M12 16v5"/>',
+ et:'<path d="M7 3v7a2 2 0 0 0 2 2M5 3v7a2 2 0 0 0 2 2v9M9 3v7"/><path d="M17 3c-2.5 2-2.5 7 0 9v9"/>',
+ gr:'<path d="M9.5 10h5v11h-5z"/><path d="M12 3c1.8 2 1.8 4 0 5.5C10.2 7 10.2 5 12 3z"/><path d="M7 21h10"/>',
+ il:'<path d="M9 3h6M10 3v6L4.5 18.5A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/>',
+ kf:'<path d="M3 9h18v11H3z"/><path d="M3 9l1.5-5h16L19 9"/><path d="M8.5 4L7 9M13.5 4L12 9M18.5 4L17 9"/>',
+ kg:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.6A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M6.5 12h3l1.2-2.2 2 4 1.3-1.8h3.5"/>',
+ kk:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.2-1-1.5-1-2.6 0-1 .9-1.6 2-1.6h2a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="#fff"/><circle cx="10" cy="7" r="1.2" fill="#fff"/><circle cx="15" cy="7" r="1.2" fill="#fff"/>',
+ mg:'<ellipse cx="12" cy="6.5" rx="7.5" ry="2.8"/><path d="M4.5 6.5v5c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-5"/><path d="M4.5 11.5v5c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-5"/>',
+ mu:'<path d="M3 7h18v12H3z"/><path d="M8 3l4 4 4-4"/><path d="M7 20.5h10"/>',
+ mh:'<path d="M9 18V5.5l11-2.5v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+ rw:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+ sf:'<circle cx="12" cy="12" r="9"/><path d="M12 3c-1.2 4 .8 8 6.5 10M3.6 9.2c4.3-.2 7.4 2 8.4 6.3M7.6 20c2-4 6-6 12.2-4.6"/>',
+ tv:'<path d="M3 6h18v12H3z"/><path d="M10 9.2l5 2.8-5 2.8z" fill="#fff"/>',
+ wt:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+ zz:'<path d="M6 3h12M6 21h12"/><path d="M7.5 3c0 4.5 4.5 6.5 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 6.5-4.5 9s4.5 4.5 4.5 9"/>'
+};
+const ci=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CI[id]||'<circle cx="12" cy="12" r="8"/>'}</svg>`;
+const ciBox=(id,cls='')=>{const c=catOf(id);return `<span class="ci ${cls}" style="background:${c.c}">${ci(id)}</span>`};
 
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)}
-function nmOf(g,id,fb){return id===me?'Du':((g.names||{})[id]||fb)}
-const seatOf=g=>g.p1===me?'p1':g.p2===me?'p2':null;
-const other=s=>s==='p1'?'p2':'p1';
-const score=(g,s)=>g.rounds.reduce((n,R)=>n+(R.ans[s]||[]).filter(x=>x===0).length,0);
-function turn(g){
-  if(g.gaveUp) return null;
-  for(let r=0;r<ROUNDS;r++){
-    const R=g.rounds[r], ch=r%2?'p2':'p1', ot=other(ch);
-    if(!R.cat) return {r,who:ch,phase:'pick'};
-    if((R.ans[ch]||[]).length<PER) return {r,who:ch,phase:'play'};
-    if((R.ans[ot]||[]).length<PER) return {r,who:ot,phase:'play'};
-  }
-  return null;
-}
-function outcome(g,s){
-  if(g.gaveUp) return g.gaveUp===s?'lose':'win';
-  const a=score(g,s),b=score(g,other(s));return a>b?'win':a<b?'lose':'draw';
-}
-
-let wq=Promise.resolve();
-function mutate(gid,fn){
-  wq=wq.then(()=>runTransaction(db,async tx=>{
-    const ref=doc(db,'games',gid);const s=await tx.get(ref);if(!s.exists())return;
-    const g=structuredClone(s.data());fn(g);tx.set(ref,g);games.set(gid,g);
-  })).catch(e=>{console.error(e);toast('Speichern hat nicht geklappt – bitte nochmal versuchen.')});
-  return wq;
-}
-
-function render(){
-  cancelAnimationFrame(timerRAF);
-  if(!loaded) return;
-  if(!myName||view.name==='profile'){view={name:'profile'};return renderName()}
-  if(view.name==='game'&&games.has(view.gid)) return renderGame(games.get(view.gid));
-  view={name:'lobby'};renderLobby();
-}
-
-let draft=null;
-function renderName(){
-  if(!draft) draft=(players[me]&&players[me].av)?okAv(players[me].av):randAv();
-  const row=(k,lbl)=>`<h3>${lbl}</h3><div class="chips">${AV[k].map(v=>v.startsWith('#')?`<button class="chip sw${draft[k]===v?' on':''}" data-av="${k}" data-v="${v}" style="background:${v}" aria-label="${lbl} ${v}"></button>`:`<button class="chip${draft[k]===v?' on':''}" data-av="${k}" data-v="${v}">${esc(AVL[k][v])}</button>`).join('')}</div>`;
-  app.innerHTML=(myName?'<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>':LOGO)+`<div class="ed nm">
-  <div class="prev">${avSVG(draft)}</div>
-  <p style="text-align:center;margin:0"><button class="ghost" style="background:var(--line);color:var(--ink)" id="rnd">Zufälliger Avatar</button></p>
-  <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName)}" placeholder="Dein Name">
-  ${row('hair','Frisur')}${row('hairC','Haarfarbe')}${row('skin','Hautton')}${row('eyes','Augen')}${row('mouth','Mund')}${row('extra','Extra')}${row('shirt','Shirt')}${row('bg','Hintergrund')}
-  <button class="big" id="saveName" style="margin-top:18px">Speichern</button></div>`;
-}
-
+/* ---------- Avatare ---------- */
 const AV={
  bg:['#ffd23f','#ff7a59','#2fbf71','#5ec8f2','#b18cf2','#f27ab8','#f5f0e6','#1b2a6b'],
  skin:['#fde0c5','#f5c9a0','#e0a878','#c68654','#8d5a3b','#5c3a24'],
@@ -223,78 +247,176 @@ const players={};
 function avatar(name,id){const p=players[id];if(p&&p.av)return `<span class="av">${avSVG(p.av)}</span>`;const n=name||'?';const h=[...String(id||'x')].reduce((a,c)=>a+c.charCodeAt(0),0)%CATS.length;return `<span class="av" style="background:${CATS[h].c}">${esc(n[0].toUpperCase())}</span>`}
 function bigAv(id,name){const p=players[id];return `<div class="pic">${p&&p.av?avSVG(p.av):`<span class="av" style="width:64px;height:64px;font-size:28px;background:${CATS[0].c}">${esc((name||'?')[0].toUpperCase())}</span>`}</div>`}
 
+let db=null,me=null,myName=LS.get('qd-name')||'',loaded=false;
+const games=new Map(), reports=new Map();
+let view={name:'lobby'}, play=null, timerRAF=0;
 
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)}
+function nameOf(id,g){if(id===me)return myName||'Du';return (players[id]&&players[id].name)||((g&&g.names)||{})[id]||'Mitspieler'}
+function nmOf(g,id){return id===me?'Du':nameOf(id,g)}
+const seatOf=g=>g.p1===me?'p1':g.p2===me?'p2':null;
+const other=s=>s==='p1'?'p2':'p1';
+const accepted=g=>g.accepted!==false;
+const score=(g,s)=>g.rounds.reduce((n,R)=>n+(R.ans[s]||[]).filter(x=>x===0).length,0);
+function turn(g){
+  if(g.gaveUp) return null;
+  for(let r=0;r<ROUNDS;r++){
+    const R=g.rounds[r], ch=r%2?'p2':'p1', ot=other(ch);
+    if(!R.cat) return {r,who:ch,phase:'pick'};
+    if((R.ans[ch]||[]).length<PER) return {r,who:ch,phase:'play'};
+    if((R.ans[ot]||[]).length<PER) return {r,who:ot,phase:'play'};
+  }
+  return null;
+}
+function outcome(g,s){
+  if(g.gaveUp) return g.gaveUp===s?'lose':'win';
+  const a=score(g,s),b=score(g,other(s));return a>b?'win':a<b?'lose':'draw';
+}
+
+let wq=Promise.resolve();
+function mutate(gid,fn){
+  wq=wq.then(()=>runTransaction(db,async tx=>{
+    const ref=doc(db,'games',gid);const s=await tx.get(ref);if(!s.exists())return;
+    const g=structuredClone(s.data());fn(g);tx.set(ref,g);games.set(gid,g);
+  })).catch(e=>{console.error(e);toast('Speichern hat nicht geklappt – bitte nochmal versuchen.')});
+  return wq;
+}
+
+/* ---------- Konfetti ---------- */
+function confetti(n=140){
+  if(RM) return;
+  const cv=document.createElement('canvas');cv.className='confetti';document.body.append(cv);
+  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const cols=['#ffd23f','#ec4545','#22b46a','#5ec8f2','#ffffff','#f27ab8'];
+  const ps=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*12,vy:-Math.random()*13-4,s:Math.random()*7+5,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  const f=now=>{const t=now-t0;x.clearRect(0,0,W,H);
+    for(const p of ps){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-t/3200);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}
+    if(t<3200)requestAnimationFrame(f);else cv.remove()};
+  requestAnimationFrame(f);
+}
+
+/* ---------- Routing ---------- */
+function render(){
+  cancelAnimationFrame(timerRAF);
+  if(!loaded) return;
+  if(!myName||view.name==='profile'){view={name:'profile'};return renderName()}
+  if(view.name==='stats') return renderStats();
+  if(view.name==='invite') return renderInvite();
+  if(view.name==='game'&&games.has(view.gid)) return renderGame(games.get(view.gid));
+  view={name:'lobby'};renderLobby();
+}
+let lastKey='';
+const V=(html,cls='')=>{const k=view.name+(view.gid||'')+(view.name==='q'&&play?play.i:'');const a=k!==lastKey;lastKey=k;return `<div class="view ${a?'anim':''} ${cls}">${html}</div>`};
+
+let draft=null;
+function renderName(){
+  if(!draft) draft=(players[me]&&players[me].av)?okAv(players[me].av):randAv();
+  const row=(k,lbl)=>`<h3>${lbl}</h3><div class="chips">${AV[k].map(v=>v.startsWith('#')?`<button class="chip sw${draft[k]===v?' on':''}" data-av="${k}" data-v="${v}" style="background:${v}" aria-label="${lbl} ${v}"></button>`:`<button class="chip${draft[k]===v?' on':''}" data-av="${k}" data-v="${v}">${esc(AVL[k][v])}</button>`).join('')}</div>`;
+  app.innerHTML=V((myName?'<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>':LOGO)+`<div class="ed nm">
+  <div class="prev pop">${avSVG(draft)}</div>
+  <p style="text-align:center;margin:0"><button class="ghost" style="background:var(--line);color:var(--ink)" id="rnd">Zufälliger Avatar</button></p>
+  <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName)}" placeholder="Dein Name">
+  ${row('hair','Frisur')}${row('hairC','Haarfarbe')}${row('skin','Hautton')}${row('eyes','Augen')}${row('mouth','Mund')}${row('extra','Extra')}${row('shirt','Shirt')}${row('bg','Hintergrund')}
+  <button class="big" id="saveName" style="margin-top:18px">Speichern</button></div>`);
+}
+
+/* ---------- Lobby ---------- */
 function renderLobby(){
-  const mine=[...games.values()].filter(g=>seatOf(g)).sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));
-  const open=[...games.values()].filter(g=>!g.p2&&g.p1!==me&&!g.gaveUp);
-  const fin=mine.filter(g=>!turn(g)&&g.p2);
-  const act=mine.filter(g=>!fin.includes(g));
-  let w=0,l=0,oppName=null;fin.forEach(g=>{const s=seatOf(g),o=outcome(g,s);if(o==='win')w++;if(o==='lose')l++;oppName=oppName||nmOf(g,g[other(s)],'Gegner')});
-  const card=g=>{
-    const s=seatOf(g),o=g[other(s)],t=turn(g),on=o?nmOf(g,o,'Mitspieler'):'Offenes Duell';
+  const all=[...games.values()];
+  const mine=all.filter(g=>seatOf(g)).sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));
+  const invites=all.filter(g=>!g.gaveUp&&((g.p2===me&&!accepted(g))||(!g.p2&&g.p1!==me)));
+  const fin=mine.filter(g=>!turn(g)&&g.p2&&accepted(g));
+  const act=mine.filter(g=>!fin.includes(g)&&!(g.p2===me&&!accepted(g)));
+  const myTurn=act.filter(g=>{const t=turn(g);return t&&t.who===seatOf(g)&&(g.p2)});
+  const rest=act.filter(g=>!myTurn.includes(g));
+  let w=0,l=0,d=0;fin.forEach(g=>{const o=outcome(g,seatOf(g));if(o==='win')w++;else if(o==='lose')l++;else d++});
+  const card=(g,i)=>{
+    const s=seatOf(g),o=g[other(s)],t=turn(g),on=o?nmOf(g,o):'Offenes Duell';
     let st,pill='';
     if(!t){st=({win:'Gewonnen',lose:'Verloren',draw:'Unentschieden'})[outcome(g,s)]+(g.gaveUp?' (aufgegeben)':'')}
+    else if(!g.p2){st='Offen – wartet auf Mitspieler'}
+    else if(!accepted(g)){st='Eingeladen – wartet auf Zusage';if(t.who===s)pill='Du kannst schon spielen'}
     else if(t.who===s){st=`Runde ${t.r+1} von ${ROUNDS}`;pill='Du bist dran'}
-    else if(!g.p2){st='Warte auf Mitspieler'}
     else{st=`Runde ${t.r+1} – ${esc(on)} ist dran`}
-    return `<button class="gc" data-open="${esc(g.id)}">${avatar(o?on:'?',o)}<span class="t"><b>${esc(on)}</b><small>${st}</small></span>${pill?`<span class="pill">${pill}</span>`:`<span class="s">${score(g,s)}:${score(g,other(s))}</span>`}</button>`;
+    return `<button class="gc in" style="--i:${i}" data-open="${esc(g.id)}">${avatar(on,o)}<span class="t"><b>${esc(on)}</b><small>${st}</small></span>${pill?`<span class="pill">${pill}</span>`:`<span class="s">${score(g,s)}:${score(g,other(s))}</span>`}</button>`;
   };
-  app.innerHTML=LOGO+`
-  <div class="tally"><div><b>${w}</b><span>Siege – ${esc(myName)}</span></div><i>:</i><div><b>${l}</b><span>Siege – ${esc(oppName||'Gegner')}</span></div></div>
+  const inv=(g,i)=>{const from=g.p1,n=nameOf(from,g);return `<div class="gc in inv" style="--i:${i}">${avatar(n,from)}<span class="t"><b>${esc(n)}</b><small>${g.p2===me?'fordert dich heraus':'offenes Duell'}</small></span><span class="ib"><button class="pill" data-join="${esc(g.id)}">Annehmen</button>${g.p2===me?`<button class="no" data-decline="${esc(g.id)}" aria-label="Ablehnen">✕</button>`:''}</span></div>`};
+  app.innerHTML=V(`
+  <div class="me">${avatar(myName,me)}<div class="t"><b>Hallo, ${esc(myName)}!</b><small>${myTurn.length?`Du bist in ${myTurn.length} ${myTurn.length===1?'Duell':'Duellen'} dran`:'Bereit für ein Duell?'}</small></div><button class="ghost ic" id="stats" aria-label="Statistik">${STAT_IC}</button><button class="ghost ic" id="rename" aria-label="Profil">${EDIT_IC}</button></div>
+  <div class="tally"><div><b>${w}</b><span>Siege</span></div><div><b>${d}</b><span>Remis</span></div><div><b>${l}</b><span>Niederlagen</span></div></div>
   <button class="big" id="new">Neues Duell starten</button>
-  ${open.length?`<h2 class="sec">Einladungen</h2><div class="list">${open.map(g=>{const n=nmOf(g,g.p1,'Jemand');return `<button class="gc" data-join="${esc(g.id)}">${avatar(n,g.p1)}<span class="t"><b>${esc(n)} fordert dich heraus</b><small>Tippen zum Annehmen</small></span><span class="pill">Annehmen</span></button>`}).join('')}</div>`:''}
-  <h2 class="sec">Laufende Duelle</h2>
-  <div class="list">${act.length?act.map(card).join(''):'<div class="empty">Noch kein laufendes Duell. Starte eins – deine Mitspielerin sieht es dann unter „Einladungen“.</div>'}</div>
-  ${fin.length?`<h2 class="sec">Beendet</h2><div class="list">${fin.slice(0,10).map(card).join('')}</div>`:''}
-  <p style="text-align:center;margin-top:26px"><button class="ghost" id="rename">Profil &amp; Avatar bearbeiten</button></p>`;
+  ${invites.length?`<h2 class="sec">Einladungen</h2><div class="list">${invites.map(inv).join('')}</div>`:''}
+  ${myTurn.length?`<h2 class="sec">Du bist dran</h2><div class="list">${myTurn.map(card).join('')}</div>`:''}
+  <h2 class="sec">${myTurn.length?'Weitere Duelle':'Laufende Duelle'}</h2>
+  <div class="list">${rest.length?rest.map(card).join(''):'<div class="empty">Keine weiteren Duelle. Fordere jemanden heraus!</div>'}</div>
+  ${fin.length?`<h2 class="sec">Beendet</h2><div class="list">${fin.slice(0,10).map(card).join('')}</div>`:''}`);
 }
+const STAT_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>';
+const EDIT_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
-function dots(arr,hidden){
-  let h='';for(let i=0;i<PER;i++){const v=arr?.[i];h+=`<span class="d ${v===undefined?'':hidden?'hid':v===0?'ok':'bad'}"></span>`}return `<span class="dots">${h}</span>`;
+/* ---------- Gegner wählen ---------- */
+function renderInvite(){
+  const ps=Object.entries(players).filter(([id,p])=>id!==me&&p&&p.name).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>
+  <h2 class="ttl">Wen forderst du heraus?</h2>
+  <div class="list">${ps.length?ps.map(([id,p],i)=>`<button class="gc in" style="--i:${i}" data-challenge="${esc(id)}">${avatar(p.name,id)}<span class="t"><b>${esc(p.name)}</b><small>${h2h(id)}</small></span><span class="pill">Herausfordern</span></button>`).join(''):'<div class="empty">Noch keine anderen Spieler. Schick den Link zur App weiter – wer ein Profil anlegt, erscheint hier.</div>'}</div>
+  <h2 class="sec">Oder</h2>
+  <button class="big alt" id="openGame">Offenes Duell für alle</button>
+  <p class="muted" style="font-size:14px;text-align:center">Jeder mit dem Link kann ein offenes Duell annehmen.</p>`);
 }
+function h2h(id){let w=0,l=0,d=0;for(const g of games.values()){const s=seatOf(g);if(!s||g[other(s)]!==id||turn(g))continue;const o=outcome(g,s);if(o==='win')w++;else if(o==='lose')l++;else d++}return w+l+d?`Bilanz ${w}:${l}${d?` (${d} Remis)`:''}`:'Noch kein Duell'}
 
-function renderGame(g){
-  const s=seatOf(g);
-  if(!s){view={name:'lobby'};return renderLobby()}
-  const o=other(s),t=turn(g),oid=g[o],on=oid?nmOf(g,oid,'Mitspieler'):'…';
-  let btn;
-  if(!t) btn=`<div class="result">${({win:'Gewonnen!',lose:'Verloren',draw:'Unentschieden'})[outcome(g,s)]}</div>`;
-  else if(t.who===s) btn=`<button class="big" id="go">${t.phase==='pick'?'Kategorie wählen':`Runde ${t.r+1} spielen`}</button>`;
-  else if(!g.p2) btn=`<button class="big" disabled>Warte auf Mitspieler</button><p class="muted" style="text-align:center;font-size:14px">Deine Mitspielerin öffnet die App und nimmt das Duell unter „Einladungen“ an.</p>`;
-  else btn=`<button class="big" disabled>${esc(on)} ist dran</button>`;
-  const rows=g.rounds.map((R,r)=>{
-    const mineDone=(R.ans[s]||[]).length>=PER;
-    const c=R.cat?catOf(R.cat):null;
-    return `<div class="row">${dots(R.ans[s])}<div class="cat">${c?`<span style="color:${c.c}">${esc(c.name)}</span>`:'–'}<small>Runde ${r+1}</small></div>${dots(R.ans[o],!mineDone&&t)}</div>`;
-  }).join('');
-  app.innerHTML=`
-  <div class="bar"><button class="ghost" id="back">‹ Duelle</button>${t?'<button class="ghost" id="quit">Aufgeben</button>':'<button class="ghost" id="del">Löschen</button>'}</div>
-  <div class="vs"><div class="n">${bigAv(me,myName)}Du</div><div class="sc">${score(g,s)}<em>:</em>${score(g,o)}</div><div class="n">${oid?bigAv(oid,on):""}${esc(on)}</div></div>
-  <div class="act">${btn}</div>
-  <div class="board">${rows}</div>`;
-}
-
-function confirmBox(text,ok,fn){
-  modal.innerHTML=`<div class="ov"><div class="dlg"><p style="margin:0;font-weight:700">${text}</p><div class="bar"><button class="ghost" style="background:var(--line);color:var(--ink)" id="mNo">Abbrechen</button><button class="big" style="width:auto;padding:10px 18px;font-size:17px" id="mYes">${ok}</button></div></div></div>`;
-  document.getElementById('mNo').onclick=()=>modal.innerHTML='';
-  document.getElementById('mYes').onclick=()=>{modal.innerHTML='';fn()};
-}
-
-async function newGame(){
+async function newGame(p2){
   const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const rounds=[];for(let r=0;r<ROUNDS;r++) rounds.push({opts:shuffle(CATS.map(c=>c.id)).slice(0,3),cat:null,qs:null,ans:{p1:[],p2:[]}});
-  const g={id,created:Date.now(),updated:Date.now(),p1:me,p2:null,names:{[me]:myName},rounds,used:{},gaveUp:null};
+  const names={[me]:myName};if(p2)names[p2]=nameOf(p2);
+  const g={id,created:Date.now(),updated:Date.now(),p1:me,p2:p2||null,accepted:!p2?true:false,names,rounds,used:{},gaveUp:null};
   try{await setDoc(doc(db,'games',id),g);games.set(id,g);view={name:'game',gid:id};render()}
   catch(e){console.error(e);toast('Konnte kein Duell anlegen. Sind die Firebase-Regeln gesetzt?')}
 }
 
-function renderPick(g,t){
-  const R=g.rounds[t.r];
-  app.innerHTML=`<div class="bar"><button class="ghost" id="back2">‹ Zurück</button><span class="muted f" style="align-self:center">Runde ${t.r+1}</span></div>
-  <h2 style="font-size:32px;margin:14px 0 4px">Wähle eine Kategorie</h2><p class="muted" style="margin:0">Ihr beide bekommt danach dieselben 3 Fragen.</p>
-  <div class="picks">${R.opts.map(id=>{const c=catOf(id);return `<button class="pk" style="background:${c.c}" data-cat="${id}">${ICON}${esc(c.name)}</button>`}).join('')}</div>`;
+/* ---------- Spielübersicht ---------- */
+function dots(arr,hidden){
+  let h='';for(let i=0;i<PER;i++){const v=arr?.[i];h+=`<span class="d ${v===undefined?'':hidden?'hid':v===0?'ok':'bad'}"></span>`}return `<span class="dots">${h}</span>`;
+}
+function renderGame(g){
+  const s=seatOf(g);
+  if(!s){view={name:'lobby'};return renderLobby()}
+  const o=other(s),t=turn(g),oid=g[o],on=oid?nmOf(g,oid):'…';
+  let btn;
+  if(!t){const oc=outcome(g,s);btn=`<div class="result ${oc}">${({win:'Gewonnen!',lose:'Verloren',draw:'Unentschieden'})[oc]}</div>`;
+    if(oc==='win'&&!LS.get('cel-'+g.id)){LS.set('cel-'+g.id,'1');setTimeout(()=>confetti(200),250)}}
+  else if(t.who===s) btn=`<button class="big glow" id="go">${t.phase==='pick'?'Kategorie wählen':`Runde ${t.r+1} spielen`}</button>`;
+  else if(!g.p2) btn=`<button class="big" disabled>Warte auf Mitspieler</button><p class="muted" style="text-align:center;font-size:14px">Wer die App öffnet, sieht das Duell unter „Einladungen“.</p>`;
+  else if(!accepted(g)) btn=`<button class="big" disabled>Warte auf Zusage von ${esc(on)}</button>`;
+  else btn=`<button class="big" disabled>${esc(on)} ist dran</button>`;
+  const rows=g.rounds.map((R,r)=>{
+    const mineDone=(R.ans[s]||[]).length>=PER;
+    const c=R.cat?catOf(R.cat):null;
+    return `<div class="row in" style="--i:${r}">${dots(R.ans[s])}<div class="cat">${c?`${ciBox(c.id,'sm')}<span>${esc(c.name)}</span>`:`<span class="tbd">Runde ${r+1}</span>`}</div>${dots(R.ans[o],!mineDone&&t)}</div>`;
+  }).join('');
+  app.innerHTML=V(`
+  <div class="bar"><button class="ghost" id="back">‹ Duelle</button>${t?'<button class="ghost" id="quit">Aufgeben</button>':'<button class="ghost" id="del">Löschen</button>'}</div>
+  <div class="vs"><div class="n">${bigAv(me,myName)}Du</div><div class="sc">${score(g,s)}<em>:</em>${score(g,o)}</div><div class="n">${oid?bigAv(oid,on):'<div class="pic q">?</div>'}${esc(on)}</div></div>
+  <div class="act">${btn}</div>
+  <div class="board">${rows}</div>`);
 }
 
+function confirmBox(text,ok,fn){
+  modal.innerHTML=`<div class="ov"><div class="dlg pop"><p style="margin:0;font-weight:700">${text}</p><div class="bar"><button class="ghost" style="background:var(--line);color:var(--ink)" id="mNo">Abbrechen</button><button class="big" style="width:auto;padding:10px 18px;font-size:17px" id="mYes">${ok}</button></div></div></div>`;
+  document.getElementById('mNo').onclick=()=>modal.innerHTML='';
+  document.getElementById('mYes').onclick=()=>{modal.innerHTML='';fn()};
+}
+
+/* ---------- Kategorie wählen ---------- */
+function renderPick(g,t){
+  const R=g.rounds[t.r];
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="back2">‹ Zurück</button><span class="muted f" style="align-self:center">Runde ${t.r+1}</span></div>
+  <h2 class="ttl">Wähle eine Kategorie</h2><p class="muted" style="margin:0">Ihr beide bekommt danach dieselben 3 Fragen.</p>
+  <div class="picks">${R.opts.map((id,i)=>{const c=catOf(id);return `<button class="pk in" style="--i:${i};background:${c.c}" data-cat="${id}"><span class="pki">${ci(id)}</span>${esc(c.name)}</button>`}).join('')}</div>`);
+}
 async function pickCat(gid,r,cat){
   await mutate(gid,g=>{
     const R=g.rounds[r];if(R.cat)return;
@@ -307,6 +429,7 @@ async function pickCat(gid,r,cat){
   startPlay(gid);
 }
 
+/* ---------- Fragen ---------- */
 function startPlay(gid){
   const g=games.get(gid),s=seatOf(g),t=turn(g);
   if(!t||t.who!==s||t.phase!=='play'){view={name:'game',gid};return render()}
@@ -314,22 +437,20 @@ function startPlay(gid){
   view={name:'q',gid};
   showQ();
 }
-
 function showQ(){
   const g=games.get(play.gid),R=g.rounds[play.r],q=R.qs[play.i],data=Q[R.cat][q.i],c=catOf(R.cat);
   const {r,s,i,gid}=play;
   mutate(gid,g=>{const a=g.rounds[r].ans[s]||(g.rounds[r].ans[s]=[]);if(a.length===i)a.push(-1);g.updated=Date.now()});
   play.answered=false;
-  app.innerHTML=`<div class="qhead"><span style="background:${c.c};padding:4px 12px;border-radius:99px">${esc(c.name)}</span><span>Frage ${i+1}/${PER} · <span id="secs">${SECS}</span> s</span></div>
-  <div class="timer"><div id="tb"></div></div>
-  <div class="qcard">${esc(data[0])}</div>
-  <div class="answers">${q.p.map((k,pos)=>`<button class="an" data-pos="${pos}">${esc(data[k+1])}</button>`).join('')}</div>
-  <div id="after"></div>`;
-  const t0=performance.now(),tb=document.getElementById('tb'),se=document.getElementById('secs');
-  const tick=now=>{const left=Math.max(0,SECS-(now-t0)/1000);tb.style.width=(left/SECS*100)+'%';se.textContent=Math.ceil(left);if(left<=0)return answer(-1);timerRAF=requestAnimationFrame(tick)};
+  app.innerHTML=V(`<div class="qhead"><span class="qcat" style="background:${c.c}">${ci(c.id)}${esc(c.name)}</span><span>Frage ${i+1}/${PER} · <span id="secs">${SECS}</span> s</span></div>
+  <div class="timer" id="tm"><div id="tb"></div></div>
+  <div class="qcard pop">${esc(data[0])}</div>
+  <div class="answers">${q.p.map((k,pos)=>`<button class="an in" style="--i:${pos}" data-pos="${pos}">${esc(data[k+1])}</button>`).join('')}</div>
+  <div id="after"></div>`,'q');
+  const t0=performance.now(),tb=document.getElementById('tb'),se=document.getElementById('secs'),tm=document.getElementById('tm');
+  const tick=now=>{const left=Math.max(0,SECS-(now-t0)/1000);tb.style.width=(left/SECS*100)+'%';se.textContent=Math.ceil(left);if(left<=5)tm.classList.add('warn');if(left<=0)return answer(-1);timerRAF=requestAnimationFrame(tick)};
   timerRAF=requestAnimationFrame(tick);
 }
-
 function answer(pos){
   if(!play||play.answered) return;
   play.answered=true;cancelAnimationFrame(timerRAF);
@@ -339,49 +460,99 @@ function answer(pos){
   mutate(gid,g=>{g.rounds[r].ans[s][i]=choice;g.updated=Date.now()});
   const btns=[...app.querySelectorAll('.an')];
   const oAns=(R.ans[other(s)]||[])[i];
-  const on=nmOf(g,g[other(s)],'Gegner');
-  btns.forEach((b,p)=>{b.disabled=true;const k=q.p[p];
+  const on=nmOf(g,g[other(s)]);
+  btns.forEach((b,p)=>{b.disabled=true;b.classList.remove('in');const k=q.p[p];
     if(k===0)b.classList.add('ok');else if(p===pos)b.classList.add('bad');else b.classList.add('dim');
     if(oAns!==undefined&&oAns===k){const tg=document.createElement('span');tg.className='tag';tg.textContent=on;b.append(tg)}
   });
   if(pos<0) toast('Zeit abgelaufen!');
-  document.getElementById('after').innerHTML=`<button class="big next" id="nx">${i+1<PER?'Nächste Frage':'Runde beenden'}</button><p style="text-align:center;margin:12px 0 0"><button class="ghost" id="rep" data-cat="${R.cat}" data-qi="${q.i}">Frage fehlerhaft? Melden</button></p>`;
+  document.getElementById('after').innerHTML=`<button class="big next" id="nx">${i+1<PER?'Nächste Frage':'Runde beenden'}</button><p style="text-align:center;margin:12px 0 0"><button class="ghost" id="rep" data-cat="${R.cat}" data-qi="${q.i}">Frage melden</button></p>`;
 }
-
 async function nextQ(){
   play.i++;
   if(play.i<PER) return showQ();
   await wq;
   const g=games.get(play.gid),R=g.rounds[play.r],s=play.s,o=other(s),c=catOf(R.cat);
-  const mine=R.ans[s],theirs=R.ans[o]||[];
+  const mine=R.ans[s],theirs=R.ans[o]||[],right=mine.filter(x=>x===0).length;
   const dd=v=>dots([v]).replace('class="dots"','class="dots" style="display:inline-flex"');
-  const line=k=>{const d=Q[R.cat][R.qs[k].i];return `<li>${esc(d[0])} <b>${esc(d[1])}</b><br>${dd(mine[k])} Du ${theirs.length>=PER?` · ${dd(theirs[k])} ${esc(nmOf(g,g[o],'Gegner'))}`:''}</li>`};
-  app.innerHTML=`<h2 style="font-size:32px;margin:10px 0 0">Runde ${play.r+1} geschafft</h2>
-  <p class="muted" style="margin:4px 0 0">${esc(c.name)} – ${mine.filter(x=>x===0).length} von ${PER} richtig</p>
+  const line=k=>{const d=Q[R.cat][R.qs[k].i];return `<li>${esc(d[0])} <b>${esc(d[1])}</b><br>${dd(mine[k])} Du ${theirs.length>=PER?` · ${dd(theirs[k])} ${esc(nmOf(g,g[o]))}`:''}</li>`};
+  app.innerHTML=V(`<div class="rend">${ciBox(c.id,'lg pop')}<h2 class="ttl">${['Oh nein!','Immerhin!','Gut gemacht!','Perfekt!'][right]}</h2>
+  <p class="muted" style="margin:4px 0 0">${esc(c.name)} – ${right} von ${PER} richtig</p></div>
   <div class="sum"><ul>${R.qs.map((_,k)=>line(k)).join('')}</ul></div>
-  <button class="big" id="toGame">Weiter</button>`;
+  <button class="big" id="toGame">Weiter</button>`);
+  if(right===PER) confetti(90);
 }
 
+/* ---------- Melden ---------- */
+const REASONS={falsch:'Antwort ist falsch',leicht:'Zu leicht',schwer:'Zu schwer',doof:'Doof oder unklar'};
+function reportBox(cat,qi){
+  const mine=reports.get(`${cat}-${qi}-${me}`);
+  modal.innerHTML=`<div class="ov"><div class="dlg pop"><b>Was stimmt mit der Frage nicht?</b><p style="margin:6px 0 10px;color:var(--soft);font-size:14px">${esc(Q[cat][qi][0])}</p>
+  <div class="chips">${Object.entries(REASONS).map(([k,v])=>`<button class="chip${mine&&mine.reason===k?' on':''}" data-reason="${k}">${v}</button>`).join('')}</div>
+  <div class="nm"><input id="repNote" maxlength="200" placeholder="Anmerkung (optional)" value="${esc(mine?mine.note:'')}"></div>
+  <div class="bar"><button class="ghost" style="background:var(--line);color:var(--ink)" id="mNo">Abbrechen</button><button class="big" style="width:auto;padding:10px 18px;font-size:17px" id="repSend" disabled>Melden</button></div></div></div>`;
+  let reason=mine?mine.reason:null;const send=document.getElementById('repSend');send.disabled=!reason;
+  modal.querySelectorAll('[data-reason]').forEach(b=>b.onclick=()=>{reason=b.dataset.reason;modal.querySelectorAll('[data-reason]').forEach(x=>x.classList.toggle('on',x===b));send.disabled=false});
+  document.getElementById('mNo').onclick=()=>modal.innerHTML='';
+  send.onclick=()=>{const note=document.getElementById('repNote').value.trim();const id=`${cat}-${qi}-${me}`;
+    const r={cat,i:qi,q:Q[cat][qi][0],a:Q[cat][qi][1],reason,note,by:me,t:Date.now()};reports.set(id,r);
+    setDoc(doc(db,'reports',id),r).then(()=>toast('Danke, gemeldet!')).catch(()=>toast('Melden fehlgeschlagen'));
+    modal.innerHTML='';const rb=document.getElementById('rep');if(rb){rb.textContent='Gemeldet ✓';rb.disabled=true}};
+}
+
+/* ---------- Statistik ---------- */
+function renderStats(){
+  const per={};let tot=0,ok=0,w=0,l=0,d=0;const opp={};
+  for(const g of games.values()){const s=seatOf(g);if(!s)continue;
+    for(const R of g.rounds){if(!R.cat)continue;for(const a of (R.ans[s]||[])){per[R.cat]=per[R.cat]||[0,0];per[R.cat][1]++;tot++;if(a===0){per[R.cat][0]++;ok++}}}
+    if(!turn(g)&&g.p2&&accepted(g)){const o=outcome(g,s),oid=g[other(s)];opp[oid]=opp[oid]||[0,0,0];const k=o==='win'?0:o==='lose'?1:2;opp[oid][k]++;if(k===0)w++;else if(k===1)l++;else d++}}
+  const cats=Object.entries(per).map(([id,[a,b]])=>({id,a,b,p:a/b})).sort((x,y)=>y.p-x.p||y.b-x.b);
+  const valid=cats.filter(c=>c.b>=3);const best=valid[0]&&valid[0].p>0?valid[0]:null,worst=valid.length>1&&valid[valid.length-1].p<(best?best.p:1)?valid[valid.length-1]:null;
+  const pct=v=>Math.round(v*100)+' %';
+  const rep=[...reports.values()].sort((a,b)=>b.t-a.t);
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>
+  <h2 class="ttl">Deine Statistik</h2>
+  <div class="kpis"><div><b>${tot?pct(ok/tot):'–'}</b><span>richtig</span></div><div><b>${ok}</b><span>von ${tot} Fragen</span></div><div><b>${w+l+d}</b><span>Duelle beendet</span></div></div>
+  ${best?`<div class="hl">${ciBox(best.id)}<div><small>Stärkste Kategorie</small><b>${esc(catOf(best.id).name)} · ${pct(best.p)}</b></div></div>`:''}
+  ${worst&&(!best||worst.id!==best.id)?`<div class="hl">${ciBox(worst.id)}<div><small>Hier ist noch Luft</small><b>${esc(catOf(worst.id).name)} · ${pct(worst.p)}</b></div></div>`:''}
+  <h2 class="sec">Kategorien</h2>
+  <div class="panel">${cats.length?cats.map((c,i)=>`<div class="br in" style="--i:${i}">${ciBox(c.id,'sm')}<div class="bt"><div class="bl"><span>${esc(catOf(c.id).name)}</span><span>${c.a}/${c.b}</span></div><div class="bb"><i style="width:${Math.round(c.p*100)}%;background:${catOf(c.id).c}"></i></div></div></div>`).join(''):'<p style="margin:4px 0">Spiel ein paar Runden, dann erscheinen hier deine Kategorien.</p>'}</div>
+  <h2 class="sec">Bilanz gegen</h2>
+  <div class="list">${Object.keys(opp).length?Object.entries(opp).map(([id,[a,b,c]])=>`<div class="gc">${avatar(nameOf(id),id)}<span class="t"><b>${esc(nameOf(id))}</b><small>${a} Siege · ${b} Niederlagen${c?` · ${c} Remis`:''}</small></span><span class="s">${a}:${b}</span></div>`).join(''):'<div class="empty">Noch kein Duell beendet.</div>'}</div>
+  <h2 class="sec">Gemeldete Fragen (${rep.length})</h2>
+  <div class="panel">${rep.length?`<ul class="rl">${rep.slice(0,30).map(r=>`<li><b>${esc(REASONS[r.reason]||r.reason)}</b> · ${esc(catOf(r.cat).name)}<br>${esc(r.q)}${r.note?`<br><i>„${esc(r.note)}“</i>`:''}</li>`).join('')}</ul>
+  <button class="big alt" id="copyRep" style="margin-top:12px">Liste für Claude kopieren</button><textarea id="repTxt" readonly hidden></textarea>`:'<p style="margin:4px 0">Noch keine Meldungen. Nach jeder Antwort kannst du eine Frage melden.</p>'}</div>`);
+}
+function reportText(){
+  return 'Gemeldete Quiz-Duell-Fragen:\n\n'+[...reports.values()].sort((a,b)=>a.cat.localeCompare(b.cat)||a.i-b.i).map(r=>`- [${r.cat}#${r.i}] ${catOf(r.cat).name}: „${r.q}“ (Antwort: ${r.a||Q[r.cat]?.[r.i]?.[1]}) → ${REASONS[r.reason]||r.reason}${r.note?` – ${r.note}`:''}`).join('\n');
+}
+
+/* ---------- Klicks ---------- */
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.av){const nv=document.getElementById('nameIn').value;draft[b.dataset.av]=b.dataset.v;renderName();document.getElementById('nameIn').value=nv;return}
   if(b.id==='rnd'){const nv=document.getElementById('nameIn').value;draft=randAv();renderName();document.getElementById('nameIn').value=nv;return}
   if(b.id==='saveName'){const v=document.getElementById('nameIn').value.trim();if(!v)return toast('Bitte einen Namen eingeben.');myName=v;LS.set('qd-name',v);
-    players[me]={name:v,av:{...draft}};setDoc(doc(db,'players',me),{name:v,av:{...draft},t:Date.now()}).catch(e=>{console.error(e);toast('Avatar konnte nicht gespeichert werden. Firestore-Regeln aktualisiert?')});draft=null;view={name:'lobby'};
+    players[me]={name:v,av:{...draft},t:Date.now()};setDoc(doc(db,'players',me),{name:v,av:{...draft},t:Date.now()}).catch(e=>{console.error(e);toast('Avatar konnte nicht gespeichert werden. Firestore-Regeln aktualisiert?')});draft=null;view={name:'lobby'};
     for(const g of games.values()) if(seatOf(g)&&(g.names||{})[me]!==v) mutate(g.id,x=>{x.names={...(x.names||{}),[me]:v}});
     return render()}
   if(b.id==='rename'){draft=null;view={name:'profile'};return renderName()}
-  if(b.id==='new') return newGame();
+  if(b.id==='stats'){view={name:'stats'};return render()}
+  if(b.id==='new'){view={name:'invite'};return render()}
+  if(b.dataset.challenge) return newGame(b.dataset.challenge);
+  if(b.id==='openGame') return newGame(null);
   if(b.dataset.open){view={name:'game',gid:b.dataset.open};return render()}
   if(b.dataset.join){const gid=b.dataset.join;b.disabled=true;
-    return mutate(gid,g=>{if(!g.p2&&g.p1!==me){g.p2=me;g.names={...(g.names||{}),[me]:myName};g.updated=Date.now()}}).then(()=>{view={name:'game',gid};render()})}
+    return mutate(gid,g=>{if(g.p1!==me&&(!g.p2||g.p2===me)){g.p2=me;g.accepted=true;g.names={...(g.names||{}),[me]:myName};g.updated=Date.now()}}).then(()=>{view={name:'game',gid};render()})}
+  if(b.dataset.decline){const gid=b.dataset.decline;return confirmBox('Einladung ablehnen? Das Duell wird gelöscht.','Ablehnen',async()=>{try{await deleteDoc(doc(db,'games',gid));games.delete(gid)}catch{toast('Ablehnen nicht möglich.')}render()})}
   if(b.id==='back'||b.id==='back2'){view=b.id==='back'?{name:'lobby'}:{name:'game',gid:view.gid};return render()}
   if(b.id==='go'){const g=games.get(view.gid),t=turn(g);if(t.phase==='pick'){view={name:'pick',gid:g.id};return renderPick(g,t)}return startPlay(g.id)}
-  if(b.classList.contains('pk')){const g=games.get(view.gid),t=turn(g);app.querySelectorAll('.pk').forEach(x=>x.disabled=true);return pickCat(g.id,t.r,b.dataset.cat)}
+  if(b.classList.contains('pk')){const g=games.get(view.gid),t=turn(g);app.querySelectorAll('.pk').forEach(x=>x.disabled=true);b.classList.add('chosen');return pickCat(g.id,t.r,b.dataset.cat)}
   if(b.classList.contains('an')) return answer(+b.dataset.pos);
   if(b.id==='nx') return nextQ();
-  if(b.id==='rep'){const c=b.dataset.cat,qi=+b.dataset.qi;b.disabled=true;b.textContent='Danke, gemeldet!';
-    setDoc(doc(db,'reports',c+'-'+qi),{cat:c,i:qi,q:Q[c][qi][0],t:Date.now()}).catch(()=>{b.textContent='Melden fehlgeschlagen';b.disabled=false});return}
+  if(b.id==='rep') return reportBox(b.dataset.cat,+b.dataset.qi);
+  if(b.id==='copyRep'){const txt=reportText();const ta=document.getElementById('repTxt');
+    navigator.clipboard.writeText(txt).then(()=>toast('Kopiert! Füge die Liste im Chat mit Claude ein.')).catch(()=>{ta.hidden=false;ta.value=txt;ta.select();toast('Text markiert – bitte manuell kopieren.')});return}
   if(b.id==='toGame'){const gid=play.gid;play=null;view={name:'game',gid};return render()}
   if(b.id==='quit'){const gid=view.gid;return confirmBox('Wirklich aufgeben? Das Duell zählt dann als verloren.','Aufgeben',()=>mutate(gid,g=>{g.gaveUp=seatOf(g);g.updated=Date.now()}).then(render))}
   if(b.id==='del'){const gid=view.gid;return confirmBox('Dieses beendete Duell aus der Liste löschen?','Löschen',async()=>{try{await deleteDoc(doc(db,'games',gid));games.delete(gid)}catch{toast('Löschen nicht möglich.')}view={name:'lobby'};render()})}
@@ -396,18 +567,23 @@ async function boot(){
   try{
     const qd=await (await fetch('questions.json')).json();CATS=qd.cats;Q=qd.q;
     const fb=initializeApp(firebaseConfig);db=getFirestore(fb);const auth=getAuth(fb);
+    const live=()=>['lobby','game','stats','invite'].includes(view.name);
     onAuthStateChanged(auth,u=>{
       if(!u||me) return;
       me=u.uid;
       onSnapshot(collection(db,'players'),snap=>{
         snap.docs.forEach(d=>{players[d.id]=d.data()});
-        if(loaded&&['lobby','game'].includes(view.name)) render();
+        if(loaded&&live()) render();
+      },err=>console.error(err));
+      onSnapshot(collection(db,'reports'),snap=>{
+        snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)reports.set(d.id,x)});
+        if(loaded&&view.name==='stats') render();
       },err=>console.error(err));
       onSnapshot(collection(db,'games'),snap=>{
         clearTimeout(timer);
         games.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.id&&x.rounds)games.set(x.id,x)});
         loaded=true;
-        if(['lobby','game'].includes(view.name)) render();
+        if(live()) render();
       },err=>{clearTimeout(timer);console.error(err);fail('Die Spiele konnten nicht geladen werden. Sind die Firestore-Regeln gesetzt?')});
     });
     await signInAnonymously(auth);
