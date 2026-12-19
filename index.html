@@ -176,6 +176,9 @@ body{background:radial-gradient(circle at 85% -10%,#ffffff22 0 180px,transparent
 .tabs button{border-radius:12px;font-weight:800;color:var(--soft);background:none}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 #0001}
 .aerr{color:var(--bad);font-weight:700;min-height:1.2em;margin:8px 0}
 .hint{font-size:14px;color:var(--soft);margin:12px 0 0}
+.abx{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:6px;text-align:center}.abx span{font-size:14px;opacity:.8}.abx .bar{justify-content:center;gap:10px;margin:6px 0 0}.abx .big{width:auto;padding:10px 18px;font-size:16px}
+.act .lk{display:block;margin:10px auto 0;font-size:14px;opacity:.85}
+.rk{width:30px;text-align:center;font-weight:800;font-size:18px;flex:none}.meR{outline:2px solid var(--acc);outline-offset:-2px}.gc.busy{opacity:.7}
 .warnbox{background:#fff4cc;color:#3a2f00;border-radius:18px;padding:14px;margin-bottom:14px;display:grid;gap:6px}.warnbox b{font-size:17px}.warnbox span{font-size:14px}
 .warnbox .big.alt{background:#1f4bd8;color:#fff;margin-top:4px}
 .warnbox .lk{background:none;color:#1f4bd8;text-decoration:underline;font-size:14px;min-height:36px}
@@ -446,8 +449,9 @@ const seatOf=g=>g.p1===me?'p1':g.p2===me?'p2':null;
 const other=s=>s==='p1'?'p2':'p1';
 const accepted=g=>g.accepted!==false;
 const score=(g,s)=>g.rounds.reduce((n,R)=>n+(R.ans[s]||[]).filter(x=>x===0).length,0);
+const LIMIT_H=48;
 function turn(g){
-  if(g.gaveUp) return null;
+  if(g.gaveUp||g.aborted||g.timeout||g.expired) return null;
   for(let r=0;r<ROUNDS;r++){
     const f=g.first||'p1',R=g.rounds[r], ch=r%2?other(f):f, ot=other(ch);
     if(!R.cat) return {r,who:ch,phase:'pick'};
@@ -457,6 +461,8 @@ function turn(g){
   return null;
 }
 function outcome(g,s){
+  if(g.aborted||g.expired) return 'abort';
+  if(g.timeout) return g.timeout===s?'lose':'win';
   if(g.gaveUp) return g.gaveUp===s?'lose':'win';
   const a=score(g,s),b=score(g,other(s));return a>b?'win':a<b?'lose':'draw';
 }
@@ -469,6 +475,21 @@ function mutate(gid,fn){
   })).catch(e=>{console.error(e);toast('Speichern hat nicht geklappt – bitte nochmal versuchen.')});
   return wq;
 }
+
+/* ---------- Zeitlimit, Abbruch, ein Duell pro Gegner ---------- */
+const swept=new Set();
+function sweep(){const now=Date.now();
+  for(const g of games.values()){
+    if(!g.limitH||g.gaveUp||g.aborted||g.timeout||g.expired||g.abortReq)continue;
+    const lim=g.limitH*3600e3,since=now-(g.updated||g.created),part=!!seatOf(g);
+    if(g.p2&&!accepted(g)){if(since>lim){g.expired=true;if(part&&!swept.has(g.id)){swept.add(g.id);mutate(g.id,x=>{if(!x.accepted)x.expired=true})}}continue}
+    if(!g.p2)continue;
+    const t=turn(g);if(t&&since>lim){g.timeout=t.who;if(part&&!swept.has(g.id)){swept.add(g.id);const w=t.who;mutate(g.id,x=>{if(!x.timeout&&!x.gaveUp&&!x.aborted&&!x.abortReq)x.timeout=w})}}
+  }}
+function timeLeft(g){if(!g.limitH||!turn(g)||!g.p2||g.abortReq)return '';const ms=g.limitH*3600e3-(Date.now()-(g.updated||g.created));
+  if(ms<=0)return 'Zeit abgelaufen';const h=Math.floor(ms/3600e3);return h>=1?`noch ${h} Std.`:`noch ${Math.max(1,Math.ceil(ms/60e3))} Min.`}
+function busyWith(id,except){for(const g of games.values()){if(g.id===except)continue;const s=seatOf(g);if(!s||g[other(s)]!==id)continue;if(turn(g))return g}return null}
+const hidden=g=>{const s=seatOf(g);return !!(s&&g.hide&&g.hide[s])};
 
 /* ---------- Konfetti ---------- */
 function confetti(n=140){
@@ -490,9 +511,11 @@ function render(){
   cancelAnimationFrame(timerRAF);
   if(view.name==='login'||!me) {view={name:'login'};return renderLogin()}
   if(!loaded) return;
+  sweep();
   if(view.name==='secure') return renderSecure();
   if(!myName||view.name==='profile'){view={name:'profile'};return renderName()}
   if(view.name==='stats') return renderStats();
+  if(view.name==='rank') return renderRank();
   if(view.name==='invite') return renderInvite();
   if(view.name==='game'&&games.has(view.gid)) return renderGame(games.get(view.gid));
   view={name:'lobby'};renderLobby();
@@ -522,26 +545,29 @@ function renderName(){
 /* ---------- Lobby ---------- */
 function renderLobby(){
   const all=[...games.values()];
-  const mine=all.filter(g=>seatOf(g)).sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));
-  const invites=all.filter(g=>!g.gaveUp&&((g.p2===me&&!accepted(g))||(!g.p2&&g.p1!==me)));
-  const fin=mine.filter(g=>!turn(g)&&g.p2&&accepted(g));
+  const mine=all.filter(g=>seatOf(g)&&!hidden(g)).sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));
+  const invites=all.filter(g=>!g.gaveUp&&!g.expired&&!g.aborted&&((g.p2===me&&!accepted(g))||(!g.p2&&g.p1!==me)));
+  const fin=mine.filter(g=>!turn(g)&&g.p2&&(accepted(g)||g.expired));
   const act=mine.filter(g=>!fin.includes(g)&&!(g.p2===me&&!accepted(g)));
-  const myTurn=act.filter(g=>{const t=turn(g);return t&&t.who===seatOf(g)&&(g.p2)});
+  const myTurn=act.filter(g=>{const t=turn(g),s=seatOf(g);return t&&g.p2&&(g.abortReq===other(s)||(t.who===s&&accepted(g)))});
   const rest=act.filter(g=>!myTurn.includes(g));
-  let w=0,l=0,d=0;fin.forEach(g=>{const o=outcome(g,seatOf(g));if(o==='win')w++;else if(o==='lose')l++;else d++});
+  let w=0,l=0,d=0;fin.forEach(g=>{const o=outcome(g,seatOf(g));if(o==='win')w++;else if(o==='lose')l++;else if(o==='draw')d++});
   const card=(g,i)=>{
     const s=seatOf(g),o=g[other(s)],t=turn(g),on=o?nmOf(g,o):'Offenes Duell';
     let st,pill='';
-    if(!t){st=({win:'Gewonnen',lose:'Verloren',draw:'Unentschieden'})[outcome(g,s)]+(g.gaveUp?' (aufgegeben)':'')}
+    const tl=timeLeft(g);
+    if(!t){st=g.expired?'Einladung abgelaufen':({win:'Gewonnen',lose:'Verloren',draw:'Unentschieden',abort:'Abgebrochen'})[outcome(g,s)]+(g.timeout?' (Zeit abgelaufen)':g.gaveUp?' (aufgegeben)':'')}
     else if(!g.p2){st='Offen – wartet auf Mitspieler'}
-    else if(!accepted(g)){st='Eingeladen – wartet auf Zusage';if(t.who===s)pill='Du kannst schon spielen'}
-    else if(t.who===s){st=`Runde ${t.r+1} von ${ROUNDS}`;pill='Du bist dran'}
-    else{st=`Runde ${t.r+1} – ${esc(on)} ist dran`}
+    else if(!accepted(g)){st='Eingeladen – wartet auf Zusage'+(tl?` · ⏱ ${tl}`:'')}
+    else if(g.abortReq===other(s)){st=`${esc(on)} möchte abbrechen`;pill='Abbruch?'}
+    else if(g.abortReq===s){st='Abbruch vorgeschlagen – wartet auf Antwort'}
+    else if(t.who===s){st=`Runde ${t.r+1} von ${ROUNDS}`+(tl?` · ⏱ ${tl}`:'');pill='Du bist dran'}
+    else{st=`Runde ${t.r+1} – ${esc(on)} ist dran`+(tl?` · ⏱ ${tl}`:'')}
     return `<button class="gc in" style="--i:${i}" data-open="${esc(g.id)}">${avatar(on,o)}<span class="t"><b>${esc(on)}</b><small>${st}</small></span>${pill?`<span class="pill">${pill}</span>`:`<span class="s">${score(g,s)}:${score(g,other(s))}</span>`}</button>`;
   };
   const inv=(g,i)=>{const from=g.p1,n=nameOf(from,g);return `<div class="gc in inv" style="--i:${i}">${avatar(n,from)}<span class="t"><b>${esc(n)}</b><small>${g.p2===me?'fordert dich heraus':'offenes Duell'}</small></span><span class="ib"><button class="pill" data-join="${esc(g.id)}">Annehmen</button>${g.p2===me?`<button class="no" data-decline="${esc(g.id)}" aria-label="Ablehnen">✕</button>`:''}</span></div>`};
   app.innerHTML=V(`
-  <div class="me">${avatar(myName,me)}<div class="t"><b>Hallo, ${esc(myName)}!</b><small>${myTurn.length?`Du bist in ${myTurn.length} ${myTurn.length===1?'Duell':'Duellen'} dran`:'Bereit für ein Duell?'}</small></div><button class="ghost ic" id="stats" aria-label="Statistik">${STAT_IC}</button><button class="ghost ic" id="rename" aria-label="Profil">${EDIT_IC}</button></div>
+  <div class="me">${avatar(myName,me)}<div class="t"><b>Hallo, ${esc(myName)}!</b><small>${myTurn.length?`Du bist in ${myTurn.length} ${myTurn.length===1?'Duell':'Duellen'} dran`:'Bereit für ein Duell?'}</small></div><button class="ghost ic" id="rank" aria-label="Rangliste">${RANK_IC}</button><button class="ghost ic" id="stats" aria-label="Statistik">${STAT_IC}</button><button class="ghost ic" id="rename" aria-label="Profil">${EDIT_IC}</button></div>
   <div class="tally"><div><b>${w}</b><span>Siege</span></div><div><b>${d}</b><span>Remis</span></div><div><b>${l}</b><span>Niederlagen</span></div></div>
   ${isAnon?`<div class="warnbox"><b>Sichere dein Konto</b><span>Lege Benutzername und Passwort fest, damit du dich auf jedem Gerät anmelden kannst und dein Profil nicht verloren geht.</span><button class="big alt" id="secure">Jetzt sichern</button><button class="ghost lk" id="haveAcc">Ich habe schon ein Konto – anmelden</button></div>`:''}
   <button class="big" id="new">Neues Duell starten</button>
@@ -551,6 +577,7 @@ function renderLobby(){
   <div class="list">${rest.length?rest.map(card).join(''):'<div class="empty">Keine weiteren Duelle. Fordere jemanden heraus!</div>'}</div>
   ${fin.length?`<h2 class="sec">Beendet</h2><div class="list">${fin.slice(0,10).map(card).join('')}</div>`:''}`);
 }
+const RANK_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg>';
 const STAT_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>';
 const EDIT_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
@@ -559,18 +586,20 @@ function renderInvite(){
   const ps=Object.entries(players).filter(([id,p])=>id!==me&&p&&p.name).sort((a,b)=>(b[1].t||0)-(a[1].t||0));
   app.innerHTML=V(`<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>
   <h2 class="ttl">Wen forderst du heraus?</h2>
-  <div class="list">${ps.length?ps.map(([id,p],i)=>`<button class="gc in" style="--i:${i}" data-challenge="${esc(id)}">${avatar(p.name,id)}<span class="t"><b>${esc(p.name)}</b><small>${h2h(id)}</small></span><span class="pill">Herausfordern</span></button>`).join(''):'<div class="empty">Noch keine anderen Spieler. Schick den Link zur App weiter – wer ein Profil anlegt, erscheint hier.</div>'}</div>
+  <div class="list">${ps.length?ps.map(([id,p],i)=>{const bg=busyWith(id);return bg?`<button class="gc in busy" style="--i:${i}" data-open="${esc(bg.id)}">${avatar(p.name,id)}<span class="t"><b>${esc(p.name)}</b><small>Ihr spielt schon ein Duell · ${h2h(id)}</small></span><span class="s">läuft</span></button>`:`<button class="gc in" style="--i:${i}" data-challenge="${esc(id)}">${avatar(p.name,id)}<span class="t"><b>${esc(p.name)}</b><small>${h2h(id)}</small></span><span class="pill">Herausfordern</span></button>`}).join(''):'<div class="empty">Noch keine anderen Spieler. Schick den Link zur App weiter – wer ein Profil anlegt, erscheint hier.</div>'}</div>
   <h2 class="sec">Oder</h2>
   <button class="big alt" id="openGame">Offenes Duell für alle</button>
-  <p class="muted" style="font-size:14px;text-align:center">Jeder mit dem Link kann ein offenes Duell annehmen.</p>`);
+  <p class="muted" style="font-size:14px;text-align:center">Jeder mit dem Link kann ein offenes Duell annehmen.</p>
+  <p class="muted" style="font-size:14px;text-align:center">Gegen jede Person läuft immer nur ein Duell gleichzeitig. Pro Zug hast du ${LIMIT_H} Stunden Zeit – sonst ist das Duell verloren.</p>`);
 }
-function h2h(id){let w=0,l=0,d=0;for(const g of games.values()){const s=seatOf(g);if(!s||g[other(s)]!==id||turn(g))continue;const o=outcome(g,s);if(o==='win')w++;else if(o==='lose')l++;else d++}return w+l+d?`Bilanz ${w}:${l}${d?` (${d} Remis)`:''}`:'Noch kein Duell'}
+function h2h(id){let w=0,l=0,d=0;for(const g of games.values()){const s=seatOf(g);if(!s||g[other(s)]!==id||turn(g)||!accepted(g))continue;const o=outcome(g,s);if(o==='win')w++;else if(o==='lose')l++;else if(o==='draw')d++}return w+l+d?`Bilanz ${w}:${l}${d?` (${d} Remis)`:''}`:'Noch kein Duell'}
 
 async function newGame(p2){
+  if(p2){const bg=busyWith(p2);if(bg){toast('Gegen '+nameOf(p2)+' läuft schon ein Duell.');view={name:'game',gid:bg.id};return render()}}
   const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const order=shuffle(CATS.map(c=>c.id));const rounds=[];for(let r=0;r<ROUNDS;r++) rounds.push({opts:order.slice(r*3,r*3+3),cat:null,qs:null,ans:{p1:[],p2:[]}});
   const names={[me]:myName};if(p2)names[p2]=nameOf(p2);
-  const g={id,created:Date.now(),updated:Date.now(),p1:me,p2:p2||null,accepted:!p2?true:false,names,rounds,used:{},gaveUp:null,first:'p2'};
+  const g={id,created:Date.now(),updated:Date.now(),p1:me,p2:p2||null,accepted:!p2?true:false,names,rounds,used:{},gaveUp:null,first:'p2',limitH:LIMIT_H};
   try{await setDoc(doc(db,'games',id),g);games.set(id,g);view={name:'game',gid:id};render()}
   catch(e){console.error(e);toast('Konnte kein Duell anlegen. Sind die Firebase-Regeln gesetzt?')}
 }
@@ -584,19 +613,26 @@ function renderGame(g){
   if(!s){view={name:'lobby'};return renderLobby()}
   const o=other(s),t=turn(g),oid=g[o],on=oid?nmOf(g,oid):'…';
   let btn;
-  if(!t){const oc=outcome(g,s);btn=`<div class="result ${oc}">${({win:'Gewonnen!',lose:'Verloren',draw:'Unentschieden'})[oc]}</div>`;
+  if(!t){const oc=outcome(g,s);btn=`<div class="result ${oc==='abort'?'draw':oc}">${g.expired?'Einladung abgelaufen':({win:'Gewonnen!',lose:'Verloren',draw:'Unentschieden',abort:'Abgebrochen'})[oc]}</div>${g.timeout?`<p class="muted" style="text-align:center;margin-top:-8px">${g.timeout===s?'Deine Zeit ist abgelaufen.':esc(on)+' hat nicht rechtzeitig gespielt.'}</p>`:oc==='abort'&&!g.expired?'<p class="muted" style="text-align:center;margin-top:-8px">Ihr habt das Duell gemeinsam abgebrochen. Es zählt nicht in der Wertung.</p>':''}`;
     if(oc==='win'&&!LS.get('cel-'+g.id)){LS.set('cel-'+g.id,'1');setTimeout(()=>confetti(200),250)}}
   else if(t.who===s) btn=`<button class="big glow" id="go">${t.phase==='pick'?'Kategorie wählen':`Runde ${t.r+1} spielen`}</button>`;
   else if(!g.p2) btn=`<button class="big" disabled>Warte auf Mitspieler</button><p class="muted" style="text-align:center;font-size:14px">Wer die App öffnet, sieht das Duell unter „Einladungen“.</p>`;
   else if(!accepted(g)) btn=`<button class="big" disabled>Warte auf Zusage von ${esc(on)}</button>`;
   else btn=`<button class="big" disabled>${esc(on)} ist dran</button>`;
+  const tl=timeLeft(g);
+  if(t&&tl&&accepted(g)) btn+=`<p class="muted" style="text-align:center;font-size:14px;margin:8px 0 0">⏱ ${tl} Zeit für ${t.who===s?'deinen Zug':esc(on)} – sonst ist das Duell verloren.</p>`;
+  if(t&&g.p2&&accepted(g)){
+    if(g.abortReq===o) btn+=`<div class="abx"><b>${esc(on)} möchte das Duell abbrechen.</b><span>Es zählt dann für niemanden.</span><div class="bar"><button class="ghost" id="abortNo">Weiterspielen</button><button class="big" id="abortYes">Abbrechen</button></div></div>`;
+    else if(g.abortReq===s) btn+=`<div class="abx"><b>Du hast den Abbruch vorgeschlagen.</b><span>Warte, bis ${esc(on)} zustimmt. Die Zeit läuft so lange nicht.</span><button class="ghost" id="abortUndo">Vorschlag zurückziehen</button></div>`;
+    else btn+=`<button class="ghost lk" id="abortReq">Abbruch vorschlagen</button>`;
+  }
   const rows=g.rounds.map((R,r)=>{
     const mineDone=(R.ans[s]||[]).length>=PER;
     const c=R.cat?catOf(R.cat):null;
     return `<div class="row in" style="--i:${r}">${dots(R.ans[s])}<div class="cat">${c?`${ciBox(c.id,'sm')}<span>${esc(c.name)}</span>`:`<span class="tbd">Runde ${r+1}</span>`}</div>${dots(R.ans[o],!mineDone&&t)}</div>`;
   }).join('');
   app.innerHTML=V(`
-  <div class="bar"><button class="ghost" id="back">‹ Duelle</button>${t?'<button class="ghost" id="quit">Aufgeben</button>':'<button class="ghost" id="del">Löschen</button>'}</div>
+  <div class="bar"><button class="ghost" id="back">‹ Duelle</button>${t?'<button class="ghost" id="quit">Aufgeben</button>':'<button class="ghost" id="del">Entfernen</button>'}</div>
   <div class="vs"><div class="n">${bigAv(me,myName)}Du</div><div class="sc">${score(g,s)}<em>:</em>${score(g,o)}</div><div class="n">${oid?bigAv(oid,on):'<div class="pic q">?</div>'}${esc(on)}</div></div>
   <div class="act">${btn}</div>
   <div class="board">${rows}</div>`);
@@ -712,7 +748,7 @@ function renderStats(){
   const per={};let tot=0,ok=0,w=0,l=0,d=0;const opp={};
   for(const g of games.values()){const s=seatOf(g);if(!s)continue;
     for(const R of g.rounds){if(!R.cat)continue;for(const a of (R.ans[s]||[])){per[R.cat]=per[R.cat]||[0,0];per[R.cat][1]++;tot++;if(a===0){per[R.cat][0]++;ok++}}}
-    if(!turn(g)&&g.p2&&accepted(g)){const o=outcome(g,s),oid=g[other(s)];opp[oid]=opp[oid]||[0,0,0];const k=o==='win'?0:o==='lose'?1:2;opp[oid][k]++;if(k===0)w++;else if(k===1)l++;else d++}}
+    if(!turn(g)&&g.p2&&accepted(g)&&outcome(g,s)!=='abort'){const o=outcome(g,s),oid=g[other(s)];opp[oid]=opp[oid]||[0,0,0];const k=o==='win'?0:o==='lose'?1:2;opp[oid][k]++;if(k===0)w++;else if(k===1)l++;else d++}}
   const cats=Object.entries(per).map(([id,[a,b]])=>({id,a,b,p:a/b})).sort((x,y)=>y.p-x.p||y.b-x.b);
   const valid=cats.filter(c=>c.b>=3);const best=valid[0]&&valid[0].p>0?valid[0]:null,worst=valid.length>1&&valid[valid.length-1].p<(best?best.p:1)?valid[valid.length-1]:null;
   const pct=v=>Math.round(v*100)+' %';
@@ -732,6 +768,26 @@ function renderStats(){
 }
 function reportText(){
   return 'Gemeldete Quiz-Duell-Fragen:\n\n'+[...reports.values()].sort((a,b)=>a.cat.localeCompare(b.cat)||a.i-b.i).map(r=>`- [${r.cat}#${r.i}] ${catOf(r.cat).name}: „${r.q}“ (Antwort: ${r.a||Q[r.cat]?.[r.i]?.[1]}) → ${REASONS[r.reason]||r.reason}${r.note?` – ${r.note}`:''}`).join('\n');
+}
+
+/* ---------- Rangliste ---------- */
+function renderRank(){
+  const st={};const add=id=>st[id]=st[id]||{w:0,d:0,l:0,ok:0,q:0};
+  for(const g of games.values()){if(!g.p2||!g.p1||!accepted(g))continue;
+    for(const s of ['p1','p2']){const r=add(g[s]);for(const R of g.rounds)for(const a of (R.ans[s]||[])){r.q++;if(a===0)r.ok++}}
+    if(turn(g))continue;const o=outcome(g,'p1');if(o==='abort')continue;
+    const a=st[g.p1],b=st[g.p2];if(o==='win'){a.w++;b.l++}else if(o==='lose'){a.l++;b.w++}else{a.d++;b.d++}}
+  for(const id of Object.keys(players))if(players[id]&&players[id].name)add(id);
+  const rows=Object.entries(st).filter(([id])=>players[id]&&players[id].name).map(([id,r])=>({id,...r,n:r.w+r.d+r.l,p:3*r.w+r.d,qq:r.q?r.ok/r.q:0}));
+  const ranked=rows.filter(r=>r.n).sort((a,b)=>b.p-a.p||(b.w/b.n)-(a.w/a.n)||b.qq-a.qq);
+  const rest=rows.filter(r=>!r.n).sort((a,b)=>b.qq-a.qq);
+  const med=['🥇','🥈','🥉'];
+  const row=(r,i,pl)=>`<div class="gc in rkr${r.id===me?' meR':''}" style="--i:${i}"><span class="rk">${pl?(i<3?med[i]:i+1):'–'}</span>${avatar(nameOf(r.id),r.id)}<span class="t"><b>${esc(r.id===me?nameOf(r.id)+' (du)':nameOf(r.id))}</b><small>${r.n?`${r.n} ${r.n===1?'Duell':'Duelle'} · ${r.w} S · ${r.d} U · ${r.l} N`:'noch kein Duell beendet'}${r.q?` · ${Math.round(r.qq*100)} % richtig`:''}</small></span>${pl?`<span class="s">${r.p}</span>`:''}</div>`;
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="back">‹ Duelle</button></div>
+  <h2 class="ttl">Rangliste</h2>
+  <p class="muted" style="margin:0 0 10px;font-size:14px">Sieg = 3 Punkte, Unentschieden = 1 Punkt. Bei Gleichstand zählt die Siegquote, dann die Trefferquote. Abgebrochene Duelle zählen nicht.</p>
+  <div class="list">${ranked.length?ranked.map((r,i)=>row(r,i,true)).join(''):'<div class="empty">Noch kein Duell beendet.</div>'}</div>
+  ${rest.length?`<h2 class="sec">Noch ohne Wertung</h2><div class="list">${rest.map((r,i)=>row(r,i,false)).join('')}</div>`:''}`);
 }
 
 /* ---------- Konto ---------- */
@@ -797,11 +853,18 @@ app.addEventListener('click',e=>{
   if(b.id==='logout'){return confirmBox('Abmelden? Du kannst dich jederzeit mit Benutzername und Passwort wieder anmelden.','Abmelden',async()=>{await signOut(auth);location.reload()})}
   if(b.id==='rename'){draft=null;view={name:'profile'};return renderName()}
   if(b.id==='stats'){view={name:'stats'};return render()}
+  if(b.id==='rank'){view={name:'rank'};return render()}
+  if(b.id==='abortReq'){const gid=view.gid;return confirmBox('Abbruch vorschlagen? Wenn dein Gegenüber zustimmt, wird das Duell beendet und zählt für niemanden.','Vorschlagen',()=>mutate(gid,g=>{if(!g.abortReq&&turn(g))g.abortReq=seatOf(g)}).then(render))}
+  if(b.id==='abortUndo'){const gid=view.gid;return mutate(gid,g=>{if(g.abortReq===seatOf(g)){g.abortReq=null;g.updated=Date.now()}}).then(render)}
+  if(b.id==='abortNo'){const gid=view.gid;return mutate(gid,g=>{if(g.abortReq===other(seatOf(g))){g.abortReq=null;g.updated=Date.now()}}).then(render)}
+  if(b.id==='abortYes'){const gid=view.gid;return confirmBox('Duell wirklich abbrechen? Es zählt dann für niemanden.','Abbrechen',()=>mutate(gid,g=>{if(g.abortReq===other(seatOf(g))){g.aborted=true;g.updated=Date.now()}}).then(render))}
   if(b.id==='new'){view={name:'invite'};return render()}
   if(b.dataset.challenge) return newGame(b.dataset.challenge);
   if(b.id==='openGame') return newGame(null);
   if(b.dataset.open){view={name:'game',gid:b.dataset.open};return render()}
-  if(b.dataset.join){const gid=b.dataset.join;b.disabled=true;
+  if(b.dataset.join){const gid=b.dataset.join,jg=games.get(gid);
+    if(jg&&busyWith(jg.p1,gid)){toast('Gegen '+nameOf(jg.p1,jg)+' läuft schon ein Duell. Spielt erst das zu Ende.');return}
+    b.disabled=true;
     return mutate(gid,g=>{if(g.p1!==me&&(!g.p2||g.p2===me)){g.p2=me;g.accepted=true;g.names={...(g.names||{}),[me]:myName};g.updated=Date.now()}}).then(()=>{view={name:'game',gid};render()})}
   if(b.dataset.decline){const gid=b.dataset.decline;return confirmBox('Einladung ablehnen? Das Duell wird gelöscht.','Ablehnen',async()=>{try{await deleteDoc(doc(db,'games',gid));games.delete(gid)}catch{toast('Ablehnen nicht möglich.')}render()})}
   if(b.id==='back'||b.id==='back2'){view=b.id==='back'?{name:'lobby'}:{name:'game',gid:view.gid};return render()}
@@ -814,7 +877,7 @@ app.addEventListener('click',e=>{
     navigator.clipboard.writeText(txt).then(()=>toast('Kopiert! Füge die Liste im Chat mit Claude ein.')).catch(()=>{ta.hidden=false;ta.value=txt;ta.select();toast('Text markiert – bitte manuell kopieren.')});return}
   if(b.id==='toGame'){const gid=play.gid;play=null;view={name:'game',gid};return render()}
   if(b.id==='quit'){const gid=view.gid;return confirmBox('Wirklich aufgeben? Das Duell zählt dann als verloren.','Aufgeben',()=>mutate(gid,g=>{g.gaveUp=seatOf(g);g.updated=Date.now()}).then(render))}
-  if(b.id==='del'){const gid=view.gid;return confirmBox('Dieses beendete Duell aus der Liste löschen?','Löschen',async()=>{try{await deleteDoc(doc(db,'games',gid));games.delete(gid)}catch{toast('Löschen nicht möglich.')}view={name:'lobby'};render()})}
+  if(b.id==='del'){const gid=view.gid;return confirmBox('Dieses beendete Duell aus deiner Liste entfernen? In der Rangliste bleibt es erhalten.','Entfernen',()=>mutate(gid,g=>{const s=seatOf(g);if(s)g.hide={...(g.hide||{}),[s]:1}}).then(()=>{view={name:'lobby'};render()}))}
 });
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
@@ -826,7 +889,8 @@ async function boot(){
   try{
     const qd=await (await fetch('questions.json')).json();CATS=qd.cats;Q=qd.q;
     const fb=initializeApp(firebaseConfig);db=getFirestore(fb);auth=getAuth(fb);
-    const live=()=>['lobby','game','stats','invite'].includes(view.name);
+    const live=()=>['lobby','game','stats','invite','rank'].includes(view.name);
+    setInterval(()=>{if(loaded&&['lobby','game'].includes(view.name)&&!modal.innerHTML){const y=window.scrollY;render();window.scrollTo(0,y)}},60000);
     const ready=()=>{if(!loaded&&gamesLoaded&&playersLoaded){loaded=true;clearTimeout(timer);if(players[me]&&players[me].name)myName=players[me].name;view={name:myName?'lobby':'profile'};render()}};
     onAuthStateChanged(auth,u=>{
       if(!u){clearTimeout(timer);me=null;view={name:'login'};return render()}
