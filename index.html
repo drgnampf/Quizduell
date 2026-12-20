@@ -244,7 +244,7 @@ import * as CFG from './config.js';
 const firebaseConfig=CFG.firebaseConfig;
 const ADMIN=String(CFG.adminUser||'hendrik').toLowerCase();
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut, signInAnonymously, updatePassword, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut, updatePassword, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 let CATS=[],Q={};
@@ -886,16 +886,15 @@ async function redeemSubmit(){
   if(!/^[a-z0-9]{6,12}$/.test(code)){err.textContent='Bitte den Code vom Admin eingeben.';return}
   if(p.length<6){err.textContent='Das Passwort braucht mindestens 6 Zeichen.';return}
   err.textContent='';btn.disabled=true;redeeming=true;
-  const bad=async t=>{err.textContent=t;btn.disabled=false;try{if(auth.currentUser&&auth.currentUser.isAnonymous)await auth.currentUser.delete()}catch{}try{await signOut(auth)}catch{}redeeming=false};
+  const bad=async t=>{err.textContent=t;btn.disabled=false;try{if(auth.currentUser)await auth.currentUser.delete()}catch{}try{await signOut(auth)}catch{}redeeming=false};
+  const mail=slug+'+'+code+MAILDOM;
   try{
-    const cr=await signInAnonymously(auth);
+    let cr;try{cr=await createUserWithEmailAndPassword(auth,mail,p)}catch(e){if(String(e&&e.code).includes('email-already-in-use')){err.textContent='Dieser Code wurde schon benutzt.';btn.disabled=false;redeeming=false;return}throw e}
     const rs=await getDoc(doc(db,'resets',code));
     if(!rs.exists())return bad('Dieser Code ist ungültig oder wurde schon benutzt.');
     const r=rs.data();
     if(r.slug!==slug)return bad('Der Code passt nicht zu diesem Benutzernamen.');
     if(Date.now()-(r.t||0)>7*864e5)return bad('Der Code ist abgelaufen. Bitte den Admin um einen neuen.');
-    const mail=slug+'+'+code+MAILDOM;
-    await linkWithCredential(cr.user,EmailAuthProvider.credential(mail,p));
     await cr.user.getIdToken(true);
     await setDoc(doc(db,'players',cr.user.uid),{alias:r.old,code});
     await setDoc(doc(db,'logins',slug),{mail,code});
@@ -903,7 +902,6 @@ async function redeemSubmit(){
     LS.set('qd-user',slug);
     toast('Neues Passwort gespeichert!');setTimeout(()=>location.reload(),700);
   }catch(e){console.error(e);const c=(e&&e.code)||'';
-    if(c.includes('admin-restricted')||c.includes('operation-not-allowed'))return bad('In Firebase muss die anonyme Anmeldung aktiviert sein (Authentication → Anmeldemethode → Anonym).');
     if(c.includes('permission'))return bad('Keine Berechtigung – sind die neuen Firestore-Regeln veröffentlicht?');
     bad(authErr(e))}
 }
