@@ -242,7 +242,7 @@ main{padding-top:max(18px,env(safe-area-inset-top))}
 <script type="module">
 import * as CFG from './config.js';
 const firebaseConfig=CFG.firebaseConfig;
-const ADMIN=String(CFG.adminUser||'hendrik').toLowerCase();
+const ADMIN=String(CFG.adminUser||'herrhenne').toLowerCase();
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut, updatePassword, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
