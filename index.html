@@ -81,6 +81,13 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .dots{display:flex;gap:5px}
 .d{width:18px;height:18px;border-radius:5px;background:var(--line)}
 .d.ok{background:var(--ok)}.d.bad{background:var(--bad)}.d.hid{background:var(--soft);opacity:.45}
+button.d.tap{min-height:0;padding:0;position:relative;transition:transform .15s}button.d.tap::after{content:'';position:absolute;inset:-7px -3px}button.d.tap:active{transform:scale(.85)}
+.rv{max-height:88vh;overflow:auto}.rvh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
+.rvq{font-weight:800;font-size:18px;line-height:1.3;margin-bottom:12px}
+.rvo{padding:11px 13px;border-radius:13px;background:var(--line);margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}
+.rvo.ok{background:var(--ok);color:#fff}.rvo.bad{background:var(--bad);color:#fff}
+.rvt{margin-left:auto;font-size:12px;font-weight:800;background:#0003;color:#fff;padding:2px 8px;border-radius:99px}
+.rv .bar{gap:6px;flex-wrap:wrap}.rv .bar .ghost{background:var(--line);color:var(--ink);min-width:44px}.rv .bar .ghost:disabled{opacity:.35}
 .cat{text-align:center;font-weight:800;font-size:14px}
 .cat small{display:block;font-weight:600;color:var(--soft);font-size:13px}
 .act{margin:18px 0 10px}
@@ -618,8 +625,28 @@ async function newGame(p2){
 }
 
 /* ---------- Spielübersicht ---------- */
-function dots(arr,hidden){
-  let h='';for(let i=0;i<PER;i++){const v=arr?.[i];h+=`<span class="d ${v===undefined?'':hidden?'hid':v===0?'ok':'bad'}"></span>`}return `<span class="dots">${h}</span>`;
+function dots(arr,hidden,rv){
+  let h='';for(let i=0;i<PER;i++){const v=arr?.[i],cl=`d ${v===undefined?'':hidden?'hid':v===0?'ok':'bad'}`;h+=rv==null?`<span class="${cl}"></span>`:`<button class="${cl} tap" data-rv="${rv}" data-qk="${i}" aria-label="Frage ${i+1} ansehen"></button>`}return `<span class="dots">${h}</span>`;
+}
+function reviewBox(gid,r,k){
+  const g=games.get(gid);if(!g)return;const s=seatOf(g),o=other(s),R=g.rounds[r];
+  if(!R||!R.cat||!R.qs||(R.ans[s]||[]).length<PER)return;
+  const c=catOf(R.cat),mine=R.ans[s]||[],theirs=R.ans[o]||[],on=nmOf(g,g[o]);
+  const q=R.qs[k],d=Q[R.cat]&&Q[R.cat][q.i];if(!d)return;
+  const tag=t=>`<span class="rvt">${t}</span>`;
+  const opts=q.p.map(x=>{const cls=x===0?'ok':(mine[k]===x||theirs[k]===x)?'bad':'';
+    return `<div class="rvo ${cls}">${esc(d[x+1])}${mine[k]===x?tag('Du'):''}${theirs[k]===x?tag(esc(on)):''}</div>`}).join('');
+  const miss=[mine[k]===-1?'Du hattest keine Zeit mehr.':'',theirs[k]===-1?esc(on)+' hatte keine Zeit mehr.':''].filter(Boolean).join(' ');
+  modal.innerHTML=`<div class="ov" id="rvOv"><div class="dlg pop rv">
+  <div class="rvh"><span class="qcat" style="background:${c.c}">${ci(c.id)}${esc(c.name)}</span><span class="muted">Runde ${r+1} · Frage ${k+1}/${PER}</span></div>
+  <div class="rvq">${esc(d[0])}</div>${opts}${miss?`<p class="muted" style="font-size:14px;margin:8px 0 0">${miss}</p>`:''}
+  <div class="bar"><button class="ghost" id="rvPrev" ${k===0?'disabled':''}>‹</button><button class="ghost" id="rvRep">Melden</button><button class="ghost" id="rvNext" ${k===PER-1?'disabled':''}>›</button></div><button class="big" id="rvOk" style="margin-top:10px">Schließen</button></div></div>`;
+  const close=()=>modal.innerHTML='';
+  document.getElementById('rvOk').onclick=close;
+  document.getElementById('rvOv').onclick=e=>{if(e.target.id==='rvOv')close()};
+  document.getElementById('rvPrev').onclick=()=>reviewBox(gid,r,k-1);
+  document.getElementById('rvNext').onclick=()=>reviewBox(gid,r,k+1);
+  document.getElementById('rvRep').onclick=()=>reportBox(R.cat,q.i);
 }
 function renderGame(g){
   const s=seatOf(g);
@@ -642,7 +669,7 @@ function renderGame(g){
   const rows=g.rounds.map((R,r)=>{
     const mineDone=(R.ans[s]||[]).length>=PER;
     const c=R.cat?catOf(R.cat):null;
-    return `<div class="row in" style="--i:${r}">${dots(R.ans[s])}<div class="cat">${c?`${ciBox(c.id,'sm')}<span>${esc(c.name)}</span>`:`<span class="tbd">Runde ${r+1}</span>`}</div>${dots(R.ans[o],!mineDone&&t)}</div>`;
+    return `<div class="row in" style="--i:${r}">${dots(R.ans[s],false,mineDone&&R.qs?r:null)}<div class="cat">${c?`${ciBox(c.id,'sm')}<span>${esc(c.name)}</span>`:`<span class="tbd">Runde ${r+1}</span>`}</div>${dots(R.ans[o],!mineDone&&t,mineDone&&R.qs?r:null)}</div>`;
   }).join('');
   app.innerHTML=V(`
   <div class="bar"><button class="ghost" id="back">‹ Duelle</button>${t?'<button class="ghost" id="quit">Aufgeben</button>':'<button class="ghost" id="del">Entfernen</button>'}</div>
@@ -928,6 +955,7 @@ app.addEventListener('submit',e=>{e.preventDefault();const b=e.target.querySelec
 /* ---------- Klicks ---------- */
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rv!=null&&view.name==='game') return reviewBox(view.gid,+b.dataset.rv,+b.dataset.qk);
   if(b.dataset.av||b.dataset.avtab||b.id==='rnd'||b.id==='rndTab'){const nv=document.getElementById('nameIn').value,sy=window.scrollY;
     if(b.dataset.av)draft[b.dataset.av]=b.dataset.v;
     else if(b.dataset.avtab)avTab=b.dataset.avtab;
