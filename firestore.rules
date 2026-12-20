@@ -1,18 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Nur angemeldete Spieler (anonyme Anmeldung der App) dürfen lesen und schreiben.
+
+    // Spieler-Dokument des angemeldeten Kontos
+    function pdoc() { return /databases/$(database)/documents/players/$(request.auth.uid); }
+    // Nach einem Passwort-Reset zeigt das neue Konto per "alias" auf die alte Spieler-ID
+    function aliasOf() { return exists(pdoc()) ? get(pdoc()).data.get('alias', '') : ''; }
+    function isMe(id) { return id == request.auth.uid || (id != null && aliasOf() == id); }
+    // Admin: Benutzername "hendrik" (auch nach einem eigenen Reset)
+    function isAdmin() {
+      return request.auth != null && ('email' in request.auth.token)
+        && request.auth.token.email.matches('hendrik([+][a-z0-9]+)?@spieler[.]quizduell[.]app');
+    }
+    function resetDoc(code) { return get(/databases/$(database)/documents/resets/$(code)).data; }
+
     match /games/{gameId} {
       allow read, create: if request.auth != null;
       allow update, delete: if request.auth != null
-        && (resource.data.p1 == request.auth.uid
-            || resource.data.p2 == request.auth.uid
-            || resource.data.p2 == null);
+        && (isMe(resource.data.p1) || isMe(resource.data.p2) || resource.data.p2 == null);
     }
+
     match /players/{uid} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && (request.auth.uid == uid || aliasOf() == uid);
+      allow create, update: if request.auth != null
+        && (request.auth.uid == uid || aliasOf() == uid)
+        && ( !('alias' in request.resource.data)
+             || (resource != null && resource.data.get('alias', '') == request.resource.data.alias)
+             || (request.auth.uid == uid
+                 && resetDoc(request.resource.data.code).old == request.resource.data.alias) );
     }
+
+    // Benutzername -> aktuelle Anmeldeadresse (nach einem Reset)
+    match /logins/{slug} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.mail == request.auth.token.email
+        && resetDoc(request.resource.data.code).slug == slug;
+    }
+
+    // Reset-Codes: nur der Admin erzeugt sie, wer den Code kennt, kann ihn einlösen
+    match /resets/{code} {
+      allow get: if request.auth != null;
+      allow list, create: if isAdmin();
+      allow delete: if request.auth != null;
+      allow update: if false;
+    }
+
     match /reports/{id} {
       allow read, write: if request.auth != null;
     }
