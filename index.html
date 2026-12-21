@@ -848,7 +848,7 @@ function renderStats(){
   <div class="list">${Object.keys(opp).length?Object.entries(opp).map(([id,[a,b,c]])=>`<div class="gc">${avatar(nameOf(id),id)}<span class="t"><b>${esc(nameOf(id))}</b><small>${a} Siege · ${b} Niederlagen${c?` · ${c} Remis`:''}</small></span><span class="s">${a}:${b}</span></div>`).join(''):'<div class="empty">Noch kein Duell beendet.</div>'}</div>
   <h2 class="sec">Gemeldete Fragen (${rep.length})</h2>
   <div class="panel">${rep.length?`<ul class="rl">${rep.slice(0,30).map(r=>`<li><b>${esc(REASONS[r.reason]||r.reason)}</b> · ${esc(catOf(r.cat).name)}<br>${esc(r.q)}${r.note?`<br><i>„${esc(r.note)}“</i>`:''}</li>`).join('')}</ul>
-  <button class="big alt" id="copyRep" style="margin-top:12px">Liste für Claude kopieren</button><textarea id="repTxt" readonly hidden></textarea>`:'<p style="margin:4px 0">Noch keine Meldungen. Nach jeder Antwort kannst du eine Frage melden.</p>'}</div>`);
+  <button class="big alt" id="copyRep" style="margin-top:12px">Liste für Claude kopieren</button><textarea id="repTxt" readonly hidden></textarea>${isAdmin()?'<button class="big" id="clearRep" style="margin-top:10px;background:var(--bad)">Liste leeren</button>':''}`:'<p style="margin:4px 0">Noch keine Meldungen. Nach jeder Antwort kannst du eine Frage melden.</p>'}</div>`);
 }
 function reportText(){
   return 'Gemeldete Quiz-Duell-Fragen:\n\n'+[...reports.values()].sort((a,b)=>a.cat.localeCompare(b.cat)||a.i-b.i).map(r=>`- [${r.cat}#${r.i}] ${catOf(r.cat).name}: „${r.q}“ (Antwort: ${r.a||Q[r.cat]?.[r.i]?.[1]}) → ${REASONS[r.reason]||r.reason}${r.note?` – ${r.note}`:''}`).join('\n');
@@ -1071,6 +1071,7 @@ app.addEventListener('click',e=>{
   if(b.classList.contains('an')) return answer(+b.dataset.pos);
   if(b.id==='nx') return nextQ();
   if(b.id==='rep') return reportBox(b.dataset.cat,+b.dataset.qi);
+  if(b.id==='clearRep'){return confirmBox('Alle gemeldeten Fragen aus der Liste löschen? Mach das erst, nachdem du die Liste an Claude geschickt hast.','Leeren',async()=>{const ids=[...reports.keys()];let n=0;for(const id of ids){try{await deleteDoc(doc(db,'reports',id));reports.delete(id);n++}catch(e){console.error(e)}}toast(n===ids.length?'Liste geleert':'Nicht alles gelöscht – Regeln prüfen');render()})}
   if(b.id==='copyRep'){const txt=reportText();const ta=document.getElementById('repTxt');
     navigator.clipboard.writeText(txt).then(()=>toast('Kopiert! Füge die Liste im Chat mit Claude ein.')).catch(()=>{ta.hidden=false;ta.value=txt;ta.select();toast('Text markiert – bitte manuell kopieren.')});return}
   if(b.id==='toGame'){const gid=play.gid;play=null;view={name:'game',gid};return render()}
@@ -1105,7 +1106,7 @@ async function boot(){
         if(loaded&&live()) render();
       },err=>console.error(err));
       onSnapshot(collection(db,'reports'),snap=>{
-        snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)reports.set(d.id,x)});
+        reports.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)reports.set(d.id,x)});
         if(loaded&&view.name==='stats') render();
       },err=>console.error(err));
       onSnapshot(collection(db,'games'),snap=>{
