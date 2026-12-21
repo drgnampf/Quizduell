@@ -235,6 +235,7 @@ main{padding-top:max(18px,env(safe-area-inset-top))}
 .chip{background:rgba(255,255,255,.08);color:#fff;border:2px solid transparent}.chip.on{border-color:var(--acc);background:rgba(255,177,61,.14)}
 .chip.sw{box-shadow:inset 0 0 0 1px #ffffff30}
 .nm input,#repTxt{background:rgba(255,255,255,.06);border:1px solid var(--bd);color:#fff;border-radius:14px}
+.nm select,.nm textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;margin:6px 0;background:rgba(255,255,255,.06);border:1px solid var(--bd);color:#fff;border-radius:14px;resize:vertical}.nm select option{color:#000}
 .nm input:focus{outline:2px solid var(--acc);outline-offset:1px}
 .ed h3{color:var(--soft)}
 .ed .prev{box-shadow:0 0 0 4px #ffffff14,0 20px 40px -20px #000}
@@ -452,7 +453,7 @@ function bigAv(id,name){const p=players[id];return `<div class="pic">${p&&p.av?a
 let pushUrl='',pushOn=false;
 let authUid=null,redeeming=false,lastCode='',resetFor=null;
 let db=null,auth=null,me=null,isAnon=false,myName='',loaded=false,gamesLoaded=false,playersLoaded=false;
-const games=new Map(), reports=new Map();
+const games=new Map(), reports=new Map(), suggs=new Map();
 let view={name:'lobby'}, play=null, timerRAF=0;
 
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)}
@@ -574,6 +575,7 @@ function render(){
   if(view.name==='secure') return renderSecure();
   if(view.name==='pw') return renderPw();
   if(view.name==='push') return renderPush();
+  if(view.name==='suggest') return renderSuggest();
   if(view.name==='admin') return renderAdmin();
   if(view.name==='adminReset') return renderAdminReset();
   if(!myName||view.name==='profile'){view={name:'profile'};return renderName()}
@@ -848,7 +850,35 @@ function renderStats(){
   <div class="list">${Object.keys(opp).length?Object.entries(opp).map(([id,[a,b,c]])=>`<div class="gc">${avatar(nameOf(id),id)}<span class="t"><b>${esc(nameOf(id))}</b><small>${a} Siege · ${b} Niederlagen${c?` · ${c} Remis`:''}</small></span><span class="s">${a}:${b}</span></div>`).join(''):'<div class="empty">Noch kein Duell beendet.</div>'}</div>
   <h2 class="sec">Gemeldete Fragen (${rep.length})</h2>
   <div class="panel">${rep.length?`<ul class="rl">${rep.slice(0,30).map(r=>`<li><b>${esc(REASONS[r.reason]||r.reason)}</b> · ${esc(catOf(r.cat).name)}<br>${esc(r.q)}${r.note?`<br><i>„${esc(r.note)}“</i>`:''}</li>`).join('')}</ul>
-  <button class="big alt" id="copyRep" style="margin-top:12px">Liste für Claude kopieren</button><textarea id="repTxt" readonly hidden></textarea>${isAdmin()?'<button class="big" id="clearRep" style="margin-top:10px;background:var(--bad)">Liste leeren</button>':''}`:'<p style="margin:4px 0">Noch keine Meldungen. Nach jeder Antwort kannst du eine Frage melden.</p>'}</div>`);
+  <button class="big alt" id="copyRep" style="margin-top:12px">Liste für Claude kopieren</button><textarea id="repTxt" readonly hidden></textarea>${isAdmin()?'<button class="big" id="clearRep" style="margin-top:10px;background:var(--bad)">Liste leeren</button>':''}`:'<p style="margin:4px 0">Noch keine Meldungen. Nach jeder Antwort kannst du eine Frage melden.</p>'}</div>${suggSection()}`);
+}
+function suggSection(){
+  const sg=[...suggs.values()].sort((a,b)=>(b.t||0)-(a.t||0));
+  return `<h2 class="sec">Vorgeschlagene Fragen (${sg.length})</h2><div class="panel">
+  <button class="big" id="sugBtn">💡 Eigene Frage vorschlagen</button>
+  ${sg.length?`<ul class="rl" style="margin-top:12px">${sg.slice(0,30).map(x=>`<li><b>${esc(catOf(x.cat).name)}</b> · von ${esc(x.name||'?')}<br>${esc(x.q)}<br>✓ ${esc(x.a)}</li>`).join('')}</ul>
+  ${isAdmin()?`<button class="big alt" id="copySug" style="margin-top:12px">Vorschläge für Claude kopieren</button><button class="big" id="clearSug" style="margin-top:10px;background:var(--bad)">Vorschläge leeren</button>`:''}`:''}</div>`;
+}
+function suggText(){
+  return 'Vorgeschlagene Quiz-Duell-Fragen:\n\n'+[...suggs.values()].map(x=>`- ${catOf(x.cat).name}: „${x.q}“ → richtig: ${x.a}${(x.w||[]).filter(Boolean).length?' | falsch: '+x.w.filter(Boolean).join(', '):''}${x.note?' | Notiz: '+x.note:''} (von ${x.name||'?'})`).join('\n');
+}
+function renderSuggest(){
+  app.innerHTML=V(`<div class="bar"><button class="ghost" id="stats">‹ Statistik</button></div><h2 class="ttl">Frage vorschlagen</h2>
+  <div class="ed"><form class="nm" id="credForm">
+  <h3>Kategorie</h3><select id="sCat">${CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+  <h3>Frage</h3><textarea id="sQ" rows="3" maxlength="200" placeholder="z. B. Welcher Fluss fließt durch Hamburg?"></textarea>
+  <h3>Richtige Antwort</h3><input id="sA" maxlength="80">
+  <h3>Falsche Antworten (optional)</h3><input id="sW1" maxlength="80" placeholder="falsch 1"><input id="sW2" maxlength="80" placeholder="falsch 2" style="margin-top:6px"><input id="sW3" maxlength="80" placeholder="falsch 3" style="margin-top:6px">
+  <h3>Notiz (optional)</h3><input id="sN" maxlength="150" placeholder="z. B. Quelle oder Hinweis">
+  <p class="hint">Der Admin schickt die Vorschläge an Claude, der sie prüft und in den Fragenkatalog aufnimmt.</p>
+  <p id="aErr" class="aerr" role="alert"></p><button class="big" id="doSug" type="submit">Vorschlag senden</button></form></div>`);
+}
+async function suggSubmit(){
+  const g=id=>document.getElementById(id).value.trim(),err=document.getElementById('aErr'),btn=document.getElementById('doSug');
+  const q=g('sQ'),a=g('sA');if(q.length<8){err.textContent='Bitte eine Frage eingeben.';return}if(!a){err.textContent='Bitte die richtige Antwort eingeben.';return}
+  btn.disabled=true;
+  try{await setDoc(doc(db,'suggestions',me+'-'+Date.now()),{cat:g('sCat'),q,a,w:[g('sW1'),g('sW2'),g('sW3')],note:g('sN'),by:me,name:myName||'',t:Date.now()});toast('Danke für deinen Vorschlag!');view={name:'stats'};render()}
+  catch(e){console.error(e);err.textContent='Senden fehlgeschlagen – sind die neuen Firestore-Regeln veröffentlicht?';btn.disabled=false}
 }
 function reportText(){
   return 'Gemeldete Quiz-Duell-Fragen:\n\n'+[...reports.values()].sort((a,b)=>a.cat.localeCompare(b.cat)||a.i-b.i).map(r=>`- [${r.cat}#${r.i}] ${catOf(r.cat).name}: „${r.q}“ (Antwort: ${r.a||Q[r.cat]?.[r.i]?.[1]}) → ${REASONS[r.reason]||r.reason}${r.note?` – ${r.note}`:''}`).join('\n');
@@ -1015,7 +1045,7 @@ async function credSubmit(kind){
     LS.set('qd-user',clean);LS.set('qd-disp',u.trim());
   }catch(e){err.textContent=authErr(e);btn.disabled=false}
 }
-app.addEventListener('submit',e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(!b)return;if(b.id==='doPw')return pwSubmit();if(b.id==='doPurl')return purlSubmit();if(b.id==='doReset')return resetSubmit();if(b.id==='doRedeem')return redeemSubmit();credSubmit(b.id)});
+app.addEventListener('submit',e=>{e.preventDefault();const b=e.target.querySelector('button[type=submit]');if(!b)return;if(b.id==='doPw')return pwSubmit();if(b.id==='doSug')return suggSubmit();if(b.id==='doPurl')return purlSubmit();if(b.id==='doReset')return resetSubmit();if(b.id==='doRedeem')return redeemSubmit();credSubmit(b.id)});
 
 /* ---------- Klicks ---------- */
 app.addEventListener('click',e=>{
@@ -1072,6 +1102,9 @@ app.addEventListener('click',e=>{
   if(b.id==='nx') return nextQ();
   if(b.id==='rep') return reportBox(b.dataset.cat,+b.dataset.qi);
   if(b.id==='clearRep'){return confirmBox('Alle gemeldeten Fragen aus der Liste löschen? Mach das erst, nachdem du die Liste an Claude geschickt hast.','Leeren',async()=>{const ids=[...reports.keys()];let n=0;for(const id of ids){try{await deleteDoc(doc(db,'reports',id));reports.delete(id);n++}catch(e){console.error(e)}}toast(n===ids.length?'Liste geleert':'Nicht alles gelöscht – Regeln prüfen');render()})}
+  if(b.id==='sugBtn'){view={name:'suggest'};return render()}
+  if(b.id==='copySug'){const txt=suggText();navigator.clipboard.writeText(txt).then(()=>toast('Kopiert! Füge die Liste im Chat mit Claude ein.')).catch(()=>{const ta=document.getElementById('repTxt');if(ta){ta.hidden=false;ta.value=txt;ta.select()}toast('Bitte manuell kopieren.')});return}
+  if(b.id==='clearSug'){return confirmBox('Alle Vorschläge löschen? Erst an Claude schicken!','Leeren',async()=>{for(const id of [...suggs.keys()]){try{await deleteDoc(doc(db,'suggestions',id));suggs.delete(id)}catch(e){console.error(e)}}toast('Vorschläge gelöscht');render()})}
   if(b.id==='copyRep'){const txt=reportText();const ta=document.getElementById('repTxt');
     navigator.clipboard.writeText(txt).then(()=>toast('Kopiert! Füge die Liste im Chat mit Claude ein.')).catch(()=>{ta.hidden=false;ta.value=txt;ta.select();toast('Text markiert – bitte manuell kopieren.')});return}
   if(b.id==='toGame'){const gid=play.gid;play=null;view={name:'game',gid};return render()}
@@ -1109,6 +1142,10 @@ async function boot(){
         reports.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.cat)reports.set(d.id,x)});
         if(loaded&&view.name==='stats') render();
       },err=>console.error(err));
+      onSnapshot(collection(db,'suggestions'),snap=>{
+        suggs.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.q)suggs.set(d.id,x)});
+        if(loaded&&view.name==='stats') render();
+      },err=>console.warn(err));
       onSnapshot(collection(db,'games'),snap=>{
         games.clear();snap.docs.forEach(d=>{const x=d.data();if(x&&x.id&&x.rounds)games.set(x.id,x)});
         gamesLoaded=true;ready();
