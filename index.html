@@ -129,6 +129,10 @@ button.d.tap{min-height:0;padding:0;position:relative;transition:transform .15s}
 .mst .e{font-size:30px;line-height:1}
 .mh{grid-column:1/-1;margin:8px 2px 0;font-size:14px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
 .rxbtn{display:block;margin:12px auto 0;font-size:15px}
+html,body{overscroll-behavior-y:contain}
+.ptr{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));z-index:70;transform:translate(-50%,-60px);width:42px;height:42px;border-radius:50%;background:#fff;color:#0d1130;display:grid;place-items:center;font-size:22px;font-weight:800;box-shadow:0 8px 20px -8px #000;transition:opacity .2s;opacity:0;pointer-events:none}
+.ptr.go{color:#ff6a3d}.ptr.spin{animation:ptrSpin .8s linear infinite}
+@keyframes ptrSpin{to{transform:translate(-50%,var(--y,30px)) rotate(360deg)}}
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:16px;background:#fff;color:#0d1130;box-shadow:0 12px 30px -10px #000;font-size:15px;animation:popIn .4s both}
 .updbar span{flex:1}.updbar button{border:0;border-radius:12px;font-weight:800;padding:9px 12px;cursor:pointer}
 #updGo{background:var(--grad,#ff6a3d);color:#fff}#updX{background:#eef0f6;color:#0d1130}
@@ -269,7 +273,7 @@ const firebaseConfig=CFG.firebaseConfig;
 const ADMIN=String(CFG.adminUser||'herrhenne').toLowerCase();
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut, updatePassword, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 let CATS=[],Q={};
 const ROUNDS=6, PER=3, SECS=20;
@@ -649,7 +653,7 @@ function renderName(){
   <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName||LS.get('qd-disp')||LS.get('qd-user')||'')}" placeholder="Dein Name">
   <div class="avtabs" role="tablist">${AVTABS.map(([id,l])=>`<button class="${id===tab[0]?'on':''}" data-avtab="${id}" role="tab">${l}</button>`).join('')}</div>
   ${tab[2].map(([k,l])=>row(k,l)).join('')}
-  <button class="big" id="saveName" style="margin-top:18px">Speichern</button>${myName&&!isAnon?`<p style="text-align:center;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="ghost" style="background:var(--line);color:var(--ink)" id="pushBtn">🔔 Benachrichtigungen</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="pwBtn">🔑 Passwort ändern</button>${isAdmin()?`<button class="ghost" style="background:var(--line);color:var(--ink)" id="adminBtn">🛠 Spieler verwalten</button>`:''}<button class="ghost" style="background:var(--line);color:var(--ink)" id="logout">Abmelden (${esc(LS.get('qd-user')||'')})</button></p>`:''}</div>`);
+  <button class="big" id="saveName" style="margin-top:18px">Speichern</button>${myName&&!isAnon?`<p style="text-align:center;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="ghost" style="background:var(--line);color:var(--ink)" id="pushBtn">🔔 Benachrichtigungen</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="pwBtn">🔑 Passwort ändern</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="reloadBtn">🔄 App neu laden</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="updBtn">🔍 Nach Updates suchen</button>${isAdmin()?`<button class="ghost" style="background:var(--line);color:var(--ink)" id="adminBtn">🛠 Spieler verwalten</button>`:''}<button class="ghost" style="background:var(--line);color:var(--ink)" id="logout">Abmelden (${esc(LS.get('qd-user')||'')})</button></p>`:''}</div>`);
 }
 
 /* ---------- Lobby ---------- */
@@ -1134,6 +1138,8 @@ app.addEventListener('click',e=>{
   if(b.id==='forgot'){loginTab='reset';return renderLogin()}
   if(b.id==='pwBtn'){view={name:'pw'};return render()}
   if(b.id==='pushBtn'){view={name:'push'};return render()}
+  if(b.id==='reloadBtn') return appReload();
+  if(b.id==='updBtn'){toast('Suche nach Updates …');return checkUpdate(true)}
   if(b.id==='pushX'){LS.set('qd-pushhint','x');return render()}
   if(b.id==='pushOn'){b.disabled=true;enablePush().then(ok=>{toast(ok?'Benachrichtigungen sind an!':'Nicht erlaubt');renderPush()}).catch(e=>{console.error(e);toast('Hat nicht geklappt: '+(e&&e.message||e));renderPush()});return}
   if(b.id==='pushTest'){b.disabled=true;(async()=>{if(!pushUrl){toast('Push-Dienst noch nicht eingerichtet');b.disabled=false;return}
@@ -1183,8 +1189,8 @@ app.addEventListener('click',e=>{
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
 /* ---------- Automatisches Update ---------- */
-const APP_VER='2026-12-24b';
-let qTag='',qHash='',updBusy=false;
+const APP_VER='2026-12-24c';
+let qTag='',qHash='',qTxt='',updBusy=false;
 const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
 // bietet das Update nur an – geladen wird erst nach Tippen
 function doUpdate(v){
@@ -1195,8 +1201,8 @@ function doUpdate(v){
   document.getElementById('updGo').onclick=()=>{if(view.name==='q')return toast('Bitte erst die Runde zu Ende spielen.');location.replace(location.pathname+'?v='+encodeURIComponent(v))};
   document.getElementById('updX').onclick=()=>d.remove();
 }
-async function checkUpdate(){
-  if(updBusy||!navigator.onLine)return;updBusy=true;
+async function checkUpdate(manual){
+  if(updBusy||!navigator.onLine){if(manual)toast(navigator.onLine?'Suche läuft schon …':'Keine Internetverbindung.');return}updBusy=true;
   try{
     const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(new RegExp('APP'+"_VER='([0-9A-Za-z._-]+)'"));
@@ -1204,11 +1210,25 @@ async function checkUpdate(){
     if(qTag){const h=await fetch('questions.json?chk='+Date.now(),{method:'HEAD',cache:'no-store'});const nt=tagOf(h);if(h.ok&&nt&&nt!==qTag){
       // nur bei wirklich geändertem Inhalt neu laden (Server-Kennungen sind nicht immer gleich)
       const g2=await fetch('questions.json?chk='+Date.now(),{cache:'no-store'});const tx=await g2.text();
+      if(!qHash&&qTxt)qHash=qh(qTxt);
       if(g2.ok&&qh(tx)!==qHash&&tx.length>1000)return doUpdate(APP_VER+'-'+Date.now().toString(36));
       qTag=nt}}
-  }catch(e){console.warn('update-check',e)}finally{updBusy=false}
+    if(manual)toast('✓ Du hast die neueste Version.');
+  }catch(e){console.warn('update-check',e);if(manual)toast('Update-Suche fehlgeschlagen.')}finally{updBusy=false}
 }
 window.__checkUpdate=checkUpdate;
+
+/* ---------- Zum Aktualisieren herunterziehen ---------- */
+function appReload(){if(view.name==='q')return toast('Bitte erst die Runde zu Ende spielen.');const p=document.querySelector('.ptr');if(p){p.classList.add('spin');p.style.opacity=1}setTimeout(()=>location.reload(),150)}
+{const ptr=document.createElement('div');ptr.className='ptr';ptr.textContent='↻';document.body.append(ptr);
+  let y0=null,dy=0;const MAX=90;
+  const can=()=>window.scrollY<=0&&view.name!=='q'&&!modal.innerHTML&&loaded;
+  window.addEventListener('touchstart',e=>{y0=(can()&&e.touches.length===1)?e.touches[0].clientY:null;dy=0},{passive:true});
+  window.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0||window.scrollY>0){ptr.style.opacity=0;return}
+    const y=Math.min(dy*.5,MAX);ptr.style.opacity=Math.min(1,dy/60);ptr.style.setProperty('--y',y+'px');ptr.style.transform=`translate(-50%,${y-50}px) rotate(${dy*2}deg)`;ptr.classList.toggle('go',dy>140)},{passive:true});
+  const end=()=>{if(y0==null)return;const ok=dy>140;y0=null;if(ok){ptr.style.setProperty('--y','30px');appReload()}else{ptr.style.opacity=0;ptr.style.transform='translate(-50%,-60px)'}};
+  window.addEventListener('touchend',end);window.addEventListener('touchcancel',end);
+}
 
 function fail(t){const l=document.getElementById('loading');if(l)l.textContent=t;else toast(t)}
 
@@ -1216,21 +1236,27 @@ async function boot(){
   if(!firebaseConfig||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith('HIER')) return fail('Firebase ist noch nicht eingerichtet: Trage deine Zugangsdaten in config.js ein (siehe Anleitung).');
   const timer=setTimeout(()=>fail('Das Laden dauert ungewöhnlich lange … Prüfe deine Internetverbindung.'),12000);
   try{
-    const qr=await fetch('questions.json',{cache:'no-cache'});qTag=tagOf(qr);const qtx=await qr.text();qHash=qh(qtx);const qd=JSON.parse(qtx);CATS=qd.cats;Q=qd.q;setTimeout(checkUpdate,4000);
-    const fb=initializeApp(firebaseConfig);db=getFirestore(fb);auth=getAuth(fb);
+    // Fragen parallel zum Login laden (statt nacheinander)
+    let qLoaded=false;
+    const qP=fetch('questions.json',{cache:'no-cache'}).then(async qr=>{qTag=tagOf(qr);qTxt=await qr.text();const qd=JSON.parse(qTxt);CATS=qd.cats;Q=qd.q;qLoaded=true;ready();setTimeout(()=>checkUpdate(),3000)})
+      .catch(e=>{clearTimeout(timer);console.error(e);fail('Die Fragen konnten nicht geladen werden. Bitte Seite neu laden.')});
+    const fb=initializeApp(firebaseConfig);
+    // Firestore mit Offline-Speicher: Spiele erscheinen beim Start sofort aus dem Gerät
+    try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){console.warn('cache',e);db=getFirestore(fb)}
+    auth=getAuth(fb);
     const live=()=>['lobby','game','stats','invite','rank'].includes(view.name);
     setInterval(()=>{if(loaded&&['lobby','game'].includes(view.name)&&!modal.innerHTML){const y=window.scrollY;render();window.scrollTo(0,y)}},60000);
-    const ready=()=>{if(!loaded&&gamesLoaded&&playersLoaded){loaded=true;clearTimeout(timer);if(!isAnon)refreshPush();if(players[me]&&players[me].name)myName=players[me].name;if(!isAnon&&players[me]&&players[me].name&&myU()&&players[me].u!==myU())setDoc(doc(db,'players',me),{u:myU()},{merge:true}).catch(e=>console.warn(e));view={name:myName?'lobby':'profile'};render()}};
+    const ready=()=>{if(!loaded&&gamesLoaded&&playersLoaded&&qLoaded){if(players[authUid]&&players[authUid].alias)me=players[authUid].alias;loaded=true;clearTimeout(timer);if(!isAnon)refreshPush();if(players[me]&&players[me].name)myName=players[me].name;if(!isAnon&&players[me]&&players[me].name&&myU()&&players[me].u!==myU())setDoc(doc(db,'players',me),{u:myU()},{merge:true}).catch(e=>console.warn(e));view={name:myName?'lobby':'profile'};render()}};
     onAuthStateChanged(auth,async u=>{
       if(redeeming) return;
       if(!u){clearTimeout(timer);me=null;authUid=null;view={name:'login'};return render()}
       if(authUid&&authUid!==u.uid){location.reload();return}
       if(authUid) return;
       authUid=u.uid;me=u.uid;isAnon=u.isAnonymous;
-      if(!isAnon){try{const pd=await getDoc(doc(db,'players',u.uid));if(pd.exists()&&pd.data().alias)me=pd.data().alias}catch(e){console.warn(e)}}
       app.innerHTML=LOGO+'<div class="msg">Spiele werden geladen…</div>';
       onSnapshot(collection(db,'players'),snap=>{
         snap.docs.forEach(d=>{players[d.id]=d.data()});
+        if(players[authUid]&&players[authUid].alias)me=players[authUid].alias;
         if(players[me]&&players[me].name&&view.name!=='profile')myName=players[me].name;
         playersLoaded=true;ready();
         if(loaded&&live()) render();
