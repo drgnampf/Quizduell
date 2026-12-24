@@ -129,6 +129,9 @@ button.d.tap{min-height:0;padding:0;position:relative;transition:transform .15s}
 .mst .e{font-size:30px;line-height:1}
 .mh{grid-column:1/-1;margin:8px 2px 0;font-size:14px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
 .rxbtn{display:block;margin:12px auto 0;font-size:15px}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:16px;background:#fff;color:#0d1130;box-shadow:0 12px 30px -10px #000;font-size:15px;animation:popIn .4s both}
+.updbar span{flex:1}.updbar button{border:0;border-radius:12px;font-weight:800;padding:9px 12px;cursor:pointer}
+#updGo{background:var(--grad,#ff6a3d);color:#fff}#updX{background:#eef0f6;color:#0d1130}
 .ed{background:var(--card);color:var(--ink);border-radius:22px;padding:16px;margin-top:12px}
 .ed .prev{width:150px;height:150px;margin:0 auto 10px;border-radius:50%;overflow:hidden;box-shadow:0 6px 0 #0002}
 .ed h3{font:700 15px Nunito,sans-serif;margin:14px 0 6px;color:var(--soft)}
@@ -1179,13 +1182,41 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
+/* ---------- Automatisches Update ---------- */
+const APP_VER='2026-12-24b';
+let qTag='',qHash='',updBusy=false;
+const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
+// bietet das Update nur an – geladen wird erst nach Tippen
+function doUpdate(v){
+  if(document.getElementById('updBar'))return;
+  const d=document.createElement('div');d.id='updBar';d.className='updbar';
+  d.innerHTML='<span>✨ <b>Neue Version verfügbar</b></span><button id="updGo">Aktualisieren</button><button id="updX" aria-label="Später">✕</button>';
+  document.body.append(d);
+  document.getElementById('updGo').onclick=()=>{if(view.name==='q')return toast('Bitte erst die Runde zu Ende spielen.');location.replace(location.pathname+'?v='+encodeURIComponent(v))};
+  document.getElementById('updX').onclick=()=>d.remove();
+}
+async function checkUpdate(){
+  if(updBusy||!navigator.onLine)return;updBusy=true;
+  try{
+    const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(new RegExp('APP'+"_VER='([0-9A-Za-z._-]+)'"));
+    if(m&&m[1]!==APP_VER)return doUpdate(m[1]);
+    if(qTag){const h=await fetch('questions.json?chk='+Date.now(),{method:'HEAD',cache:'no-store'});const nt=tagOf(h);if(h.ok&&nt&&nt!==qTag){
+      // nur bei wirklich geändertem Inhalt neu laden (Server-Kennungen sind nicht immer gleich)
+      const g2=await fetch('questions.json?chk='+Date.now(),{cache:'no-store'});const tx=await g2.text();
+      if(g2.ok&&qh(tx)!==qHash&&tx.length>1000)return doUpdate(APP_VER+'-'+Date.now().toString(36));
+      qTag=nt}}
+  }catch(e){console.warn('update-check',e)}finally{updBusy=false}
+}
+window.__checkUpdate=checkUpdate;
+
 function fail(t){const l=document.getElementById('loading');if(l)l.textContent=t;else toast(t)}
 
 async function boot(){
   if(!firebaseConfig||!firebaseConfig.apiKey||firebaseConfig.apiKey.startsWith('HIER')) return fail('Firebase ist noch nicht eingerichtet: Trage deine Zugangsdaten in config.js ein (siehe Anleitung).');
   const timer=setTimeout(()=>fail('Das Laden dauert ungewöhnlich lange … Prüfe deine Internetverbindung.'),12000);
   try{
-    const qd=await (await fetch('questions.json')).json();CATS=qd.cats;Q=qd.q;
+    const qr=await fetch('questions.json',{cache:'no-cache'});qTag=tagOf(qr);const qtx=await qr.text();qHash=qh(qtx);const qd=JSON.parse(qtx);CATS=qd.cats;Q=qd.q;setTimeout(checkUpdate,4000);
     const fb=initializeApp(firebaseConfig);db=getFirestore(fb);auth=getAuth(fb);
     const live=()=>['lobby','game','stats','invite','rank'].includes(view.name);
     setInterval(()=>{if(loaded&&['lobby','game'].includes(view.name)&&!modal.innerHTML){const y=window.scrollY;render();window.scrollTo(0,y)}},60000);
