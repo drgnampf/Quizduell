@@ -517,7 +517,7 @@ const MEMES=[
  ['revanche','⚔️','Revanche?!','#ff8fa3'],['gg','🤝','GG – gut gespielt','#a3c4f3'],
  ['pizza','🍕','Pizza Peperoni? Da haste Pech!','#ffb4a2','a'],['polizei','🚓','Isch hab Polizei!','#a2d2ff','a'],['schwoer','🤞','Isch schwör!','#ffe5a0','a'],['chantal','😭','Chantal, heul leise!','#ffc6ff','a'],
  ['life','🤷','Was ist das für 1 Life?','#caffbf','a'],['guckst','👀','Was guckst du?!','#fdffb6','a'],['karton','📦','Ruhe im Karton!','#e4c1a1','a'],['dumm','🙄','Bisse dumm, oder was?!','#bdb2ff','a'],
- ['nix','🙈','Ich hab gar nix gemacht!','#9bf6ff','a'],['jogging','🩳','Jogginghose an, Kontrolle weg','#d0f4de','a'],['paletti','👍','Alles Paletti!','#ffd6a5','a']];
+ ['nix','🙈','Ich hab gar nix gemacht!','#9bf6ff','a'],['jogging','🩳','Jogginghose an, Kontrolle weg','#d0f4de','a'],['paletti','👍','Alles Paletti!','#ffd6a5','a'],['fuss','🦶','Mein Fuß klemmt!','#ffcad4','a'],['laboe','🏖️','Laboe ist fällig!','#a0e7e5','a'],['barca','🇪🇸','Lieblingsland? Barcelona!','#ffd166','a']];
 const memeOf=k=>{const m=MEMES.find(x=>x[0]===k);return m?{k:m[0],e:m[1],t:m[2],c:m[3]}:null};
 const RX_DAYS=7;
 function rxOf(g,seat){const r=g.react&&g.react[seat];if(!r||Date.now()-r.t>RX_DAYS*864e5)return null;const m=memeOf(r.k);return m?{...m,t0:r.t}:null}
@@ -1193,7 +1193,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
 /* ---------- Automatisches Update ---------- */
-const APP_VER='2026-12-26b';
+const APP_VER='2026-12-26e';
 let qTag='',qHash='',qTxt='',updBusy=false;
 const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
 // bietet das Update nur an – geladen wird erst nach Tippen
