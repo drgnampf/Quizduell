@@ -554,18 +554,20 @@ const score=(g,s)=>g.rounds.reduce((n,R)=>n+(R.ans[s]||[]).filter(x=>x===0).leng
 // Punkte des Gegners nur aus Runden zeigen, die man selbst schon fertig gespielt hat
 const seenScore=(g,s,o)=>{if(!turn(g))return score(g,o);return g.rounds.reduce((n,R)=>n+((R.ans[s]||[]).length>=PER?(R.ans[o]||[]).filter(x=>x===0).length:0),0)};
 const LIMIT_H=48;
+// beantwortete Fragen; eine gerade angezeigte Frage (Platzhalter -2) zählt noch nicht – sonst wäre der Gegner zu früh dran
+const done=(R,k)=>(R.ans[k]||[]).filter(x=>x!==-2).length;
 function turn(g){
   if(g.gaveUp||g.aborted||g.timeout||g.expired) return null;
   for(let r=0;r<ROUNDS;r++){
     const f=g.first||'p1',R=g.rounds[r], ch=r%2?other(f):f, ot=other(ch);
     if(!R.cat) return {r,who:ch,phase:'pick'};
-    if((R.ans[ch]||[]).length<PER) return {r,who:ch,phase:'play'};
-    if((R.ans[ot]||[]).length<PER) return {r,who:ot,phase:'play'};
+    if(done(R,ch)<PER) return {r,who:ch,phase:'play'};
+    if(done(R,ot)<PER) return {r,who:ot,phase:'play'};
   }
   return null;
 }
 // wie turn(), aber eine gerade laufende Frage (Platzhalter -2) zählt noch als offen – für Benachrichtigungen
-function turnN(g){const h=structuredClone(g);h.rounds.forEach(R=>{for(const k of ['p1','p2']){const a=R.ans[k]||[];const j=a.indexOf(-2);if(j>=0)R.ans[k]=a.slice(0,j)}});return turn(h)}
+const turnN=turn;
 function outcome(g,s){
   if(g.aborted||g.expired) return 'abort';
   if(g.timeout) return g.timeout===s?'lose':'win';
@@ -833,6 +835,8 @@ async function pickCat(gid,r,cat){
 function startPlay(gid){
   const g=games.get(gid),s=seatOf(g),t=turn(g);
   if(!t||t.who!==s||t.phase!=='play'){view={name:'game',gid};return render()}
+  // abgebrochene Frage (App geschlossen) zählt als „keine Zeit“ – kein zweiter Versuch
+  if((g.rounds[t.r].ans[s]||[]).includes(-2)){return mutate(gid,x=>{const st=seatOf(x);x.rounds.forEach(R=>{const a=R.ans[st]||[];for(let j=0;j<a.length;j++)if(a[j]===-2)a[j]=-1})}).then(()=>startPlay(gid))}
   play={gid,r:t.r,s,i:(g.rounds[t.r].ans[s]||[]).length,answered:false};
   view={name:'q',gid};
   showQ();
@@ -1189,7 +1193,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
 /* ---------- Automatisches Update ---------- */
-const APP_VER='2026-12-24c';
+const APP_VER='2026-12-26a';
 let qTag='',qHash='',qTxt='',updBusy=false;
 const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
 // bietet das Update nur an – geladen wird erst nach Tippen
