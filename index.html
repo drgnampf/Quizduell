@@ -57,6 +57,9 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 40px}
 .gc .t b{display:block;font-size:17px}
 .gc .t small{color:var(--soft);font-size:14px}
 .gc .s{font:600 22px Fredoka,sans-serif}
+.frow{display:flex;gap:8px;align-items:stretch}.frow .gc{flex:1;min-width:0}
+.rm{flex:0 0 54px;border-radius:18px;background:var(--card);color:var(--ink);font-size:22px;display:grid;place-items:center;border:0;cursor:pointer}
+.rm.busy{font-size:16px;opacity:.7}
 .pill{font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--acc);color:#1b1a10;white-space:nowrap}
 .empty{background:#ffffff14;border-radius:18px;padding:16px;font-size:15px}
 .msg{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;margin-top:12px}
@@ -682,6 +685,9 @@ function renderLobby(){
     if(rxNew(g)){const r=rxOf(g,other(s));st+=` · ${r.e} neue Reaktion`}
     return `<button class="gc in" style="--i:${i}" data-open="${esc(g.id)}">${avatar(on,o)}<span class="t"><b>${esc(on)}</b><small>${st}</small></span>${pill?`<span class="pill">${pill}</span>`:`<span class="s">${score(g,s)}:${seenScore(g,s,other(s))}</span>`}</button>`;
   };
+  // beendete Duelle mit kleinem Knopf für eine neue Herausforderung
+  const finCard=(g,i)=>{const o=g[other(seatOf(g))];const c=card(g,i);if(!o)return c;const bg=busyWith(o);
+    return `<div class="frow">${c}${bg?`<button class="rm in busy" style="--i:${i}" data-open="${esc(bg.id)}" aria-label="Laufendes Duell öffnen" title="Läuft schon">▶</button>`:`<button class="rm in" style="--i:${i}" data-rematch="${esc(o)}" aria-label="Neu herausfordern" title="Neu herausfordern">⚔️</button>`}</div>`};
   const inv=(g,i)=>{const from=g.p1,n=nameOf(from,g);return `<div class="gc in inv" style="--i:${i}">${avatar(n,from)}<span class="t"><b>${esc(n)}</b><small>${g.p2===me?'fordert dich heraus':'offenes Duell'}</small></span><span class="ib"><button class="pill" data-join="${esc(g.id)}">Annehmen</button>${g.p2===me?`<button class="no" data-decline="${esc(g.id)}" aria-label="Ablehnen">✕</button>`:''}</span></div>`};
   app.innerHTML=V(`
   <div class="me">${avatar(myName,me)}<div class="t"><b>Hallo, ${esc(myName)}!</b><small>${myTurn.length?`Du bist in ${myTurn.length} ${myTurn.length===1?'Duell':'Duellen'} dran`:'Bereit für ein Duell?'}</small></div><button class="ghost ic" id="rank" aria-label="Rangliste">${RANK_IC}</button><button class="ghost ic" id="stats" aria-label="Statistik">${STAT_IC}</button><button class="ghost ic" id="rename" aria-label="Profil">${EDIT_IC}</button></div>
@@ -693,7 +699,7 @@ function renderLobby(){
   ${myTurn.length?`<h2 class="sec">Du bist dran</h2><div class="list">${myTurn.map(card).join('')}</div>`:''}
   <h2 class="sec">${myTurn.length?'Weitere Duelle':'Laufende Duelle'}</h2>
   <div class="list">${rest.length?rest.map(card).join(''):'<div class="empty">Keine weiteren Duelle. Fordere jemanden heraus!</div>'}</div>
-  ${fin.length?`<h2 class="sec">Beendet</h2><div class="list">${fin.slice(0,10).map(card).join('')}</div>`:''}`);
+  ${fin.length?`<h2 class="sec">Beendet</h2><div class="list">${fin.slice(0,10).map(finCard).join('')}</div>`:''}`);
 }
 const RANK_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg>';
 const STAT_IC='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>';
@@ -757,6 +763,7 @@ function renderGame(g){
   else if(!g.p2) btn=`<button class="big" disabled>Warte auf Mitspieler</button><p class="muted" style="text-align:center;font-size:14px">Wer die App öffnet, sieht das Duell unter „Einladungen“.</p>`;
   else if(!accepted(g)) btn=`<button class="big" disabled>Warte auf Zusage von ${esc(on)}</button>`;
   else btn=`<button class="big" disabled>${esc(on)} ist dran</button>`;
+  if(!t&&oid&&g.p2){const bg=busyWith(oid);btn+=bg?`<button class="big alt" data-open="${esc(bg.id)}">⚔️ Zum laufenden Duell gegen ${esc(on)}</button>`:`<button class="big alt" data-rematch="${esc(oid)}">⚔️ ${esc(on)} neu herausfordern</button>`}
   const tl=timeLeft(g);
   if(t&&tl&&accepted(g)) btn+=`<p class="muted" style="text-align:center;font-size:14px;margin:8px 0 0">⏱ ${tl} Zeit für ${t.who===s?'deinen Zug':esc(on)} – sonst ist das Duell verloren.</p>`;
   if(t&&g.p2&&accepted(g)){
@@ -1167,6 +1174,7 @@ app.addEventListener('click',e=>{
   if(b.id==='abortYes'){const gid=view.gid;return confirmBox('Duell wirklich abbrechen? Es zählt dann für niemanden.','Abbrechen',()=>mutate(gid,g=>{if(g.abortReq===other(seatOf(g))){g.aborted=true;g.updated=Date.now()}}).then(render))}
   if(b.id==='new'){view={name:'invite'};return render()}
   if(b.dataset.challenge) return newGame(b.dataset.challenge);
+  if(b.dataset.rematch){if(b.disabled)return;b.disabled=true;return newGame(b.dataset.rematch)}
   if(b.id==='openGame') return newGame(null);
   if(b.dataset.open){view={name:'game',gid:b.dataset.open};return render()}
   if(b.dataset.join){const gid=b.dataset.join,jg=games.get(gid);
@@ -1193,7 +1201,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
 /* ---------- Automatisches Update ---------- */
-const APP_VER='2026-12-26e';
+const APP_VER='2026-12-26f';
 let qTag='',qHash='',qTxt='',updBusy=false;
 const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
 // bietet das Update nur an – geladen wird erst nach Tippen
