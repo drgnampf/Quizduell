@@ -655,7 +655,7 @@ function renderName(){
   <h3>Benutzername</h3><input id="nameIn" maxlength="20" autocomplete="nickname" value="${esc(myName||LS.get('qd-disp')||LS.get('qd-user')||'')}" placeholder="Dein Name">
   <div class="avtabs" role="tablist">${AVTABS.map(([id,l])=>`<button class="${id===tab[0]?'on':''}" data-avtab="${id}" role="tab">${l}</button>`).join('')}</div>
   ${tab[2].map(([k,l])=>row(k,l)).join('')}
-  <button class="big" id="saveName" style="margin-top:18px">Speichern</button>${myName&&!isAnon?`<p style="text-align:center;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="ghost" style="background:var(--line);color:var(--ink)" id="pushBtn">🔔 Benachrichtigungen</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="pwBtn">🔑 Passwort ändern</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="reloadBtn">🔄 App neu laden</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="updBtn">🔍 Nach Updates suchen</button>${isAdmin()?`<button class="ghost" style="background:var(--line);color:var(--ink)" id="adminBtn">🛠 Spieler verwalten</button>`:''}<button class="ghost" style="background:var(--line);color:var(--ink)" id="logout">Abmelden (${esc(LS.get('qd-user')||'')})</button></p>`:''}</div>`);
+  <button class="big" id="saveName" style="margin-top:18px">Speichern</button>${myName&&!isAnon?`<p style="text-align:center;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="ghost" style="background:var(--line);color:var(--ink)" id="pushBtn">🔔 Benachrichtigungen</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="pwBtn">🔑 Passwort ändern</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="reloadBtn">🔄 App neu laden</button><button class="ghost" style="background:var(--line);color:var(--ink)" id="updBtn">🔍 Nach Updates suchen</button><span class="muted" style="width:100%;font-size:12px">App-Version ${APP_VER}</span>${isAdmin()?`<button class="ghost" style="background:var(--line);color:var(--ink)" id="adminBtn">🛠 Spieler verwalten</button>`:''}<button class="ghost" style="background:var(--line);color:var(--ink)" id="logout">Abmelden (${esc(LS.get('qd-user')||'')})</button></p>`:''}</div>`);
 }
 
 /* ---------- Lobby ---------- */
@@ -1193,7 +1193,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nameIn')document.getElementById('saveName').click()});
 
 /* ---------- Automatisches Update ---------- */
-const APP_VER='2026-12-26a';
+const APP_VER='2026-12-26b';
 let qTag='',qHash='',qTxt='',updBusy=false;
 const tagOf=r=>(r.headers.get('etag')||r.headers.get('last-modified')||'').replace(/^W\//,'').replace(/-+gzip/,'');
 // bietet das Update nur an – geladen wird erst nach Tippen
@@ -1210,14 +1210,15 @@ async function checkUpdate(manual){
   try{
     const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(new RegExp('APP'+"_VER='([0-9A-Za-z._-]+)'"));
-    if(m&&m[1]!==APP_VER)return doUpdate(m[1]);
+    if(manual&&!m)toast('Konnte die Online-Version nicht lesen.');
+    if(m&&m[1]!==APP_VER){if(manual)toast('Neue Version '+m[1]+' gefunden (du hast '+APP_VER+').');return doUpdate(m[1])}
     if(qTag){const h=await fetch('questions.json?chk='+Date.now(),{method:'HEAD',cache:'no-store'});const nt=tagOf(h);if(h.ok&&nt&&nt!==qTag){
       // nur bei wirklich geändertem Inhalt neu laden (Server-Kennungen sind nicht immer gleich)
       const g2=await fetch('questions.json?chk='+Date.now(),{cache:'no-store'});const tx=await g2.text();
       if(!qHash&&qTxt)qHash=qh(qTxt);
       if(g2.ok&&qh(tx)!==qHash&&tx.length>1000)return doUpdate(APP_VER+'-'+Date.now().toString(36));
       qTag=nt}}
-    if(manual)toast('✓ Du hast die neueste Version.');
+    if(manual)toast('✓ Du hast die neueste Version ('+APP_VER+').');
   }catch(e){console.warn('update-check',e);if(manual)toast('Update-Suche fehlgeschlagen.')}finally{updBusy=false}
 }
 window.__checkUpdate=checkUpdate;
